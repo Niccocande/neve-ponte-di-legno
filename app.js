@@ -1,7 +1,7 @@
 "use strict";
 // ---------- dove stanno i dati
 // analisi oraria: prima il ramo dei dati su GitHub, poi la copia pubblicata col sito; vince la piu' recente
-const DATI_URL = ["https://raw.githubusercontent.com/Niccocande/neve-ponte-di-legno/claude/dati/bundle.json", "data/bundle.json"];
+const DATI_URL = ["https://raw.githubusercontent.com/Niccocande/neve-ponte-di-legno/refs/heads/claude/dati/bundle.json", "data/bundle.json"];
 const CAM = {pdl: "https://live-image.panomax.com/cams/10524/recent_reduced.jpg", tonale: "https://live-image.panomax.com/cams/10583/recent_reduced.jpg"};
 const MT = "https://dati.meteotrentino.it/service.asmx/";
 const POSTI = {pdl: {nome: "Ponte di Legno", corto: "Ponte di Legno", quota: 1260, la: 46.259, lo: 10.51}, tonale: {nome: "Passo del Tonale", corto: "Tonale", quota: 1880, la: 46.2626, lo: 10.5968}};
