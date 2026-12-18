@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Neve · Ponte di Legno e Tonale</title>
+<meta name="description" content="Neve e meteo a Ponte di Legno e al Passo del Tonale: cosa cade adesso, ora per ora, sette giorni, radar e webcam in diretta.">
+<meta name="theme-color" content="#0b2140">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icona.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icona-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Neve PdL">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600&display=swap">
+<link rel="stylesheet" href="stile.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <path id="p-nube" d="M14 32a8 8 0 0 1-1-15.9A11 11 0 0 1 34 14.5 8.8 8.8 0 0 1 35 32z"/>
+  <path id="p-fiocco" d="M0-4.6V4.6M-4-2.3 4 2.3M-4 2.3 4-2.3" fill="none" stroke="var(--fiocco)" stroke-width="1.9" stroke-linecap="round"/>
+  <path id="p-goccia" d="M0-5C2-1.8 3.1-.2 3.1 1.5a3.1 3.1 0 0 1-6.2 0C-3.1-.2-2-1.8 0-5z" fill="var(--goccia)"/>
+  <g id="p-sole"><circle r="7" fill="var(--sole)"/><path d="M0-10.5V-14M0 10.5V14M-10.5 0H-14M10.5 0H14M-7.4-7.4-9.9-9.9M7.4-7.4 9.9-9.9M-7.4 7.4-9.9 9.9M7.4 7.4 9.9 9.9" stroke="var(--sole)" stroke-width="2.6" stroke-linecap="round"/></g>
+  <path id="p-luna" d="M4.5-11.5A12 12 0 1 0 11.5 5 10 10 0 0 1 4.5-11.5z" fill="var(--luna)"/>
+  <symbol id="w-sereno" viewBox="0 0 48 48"><use href="#p-sole" transform="translate(24 24) scale(1.25)"/></symbol>
+  <symbol id="w-sereno-n" viewBox="0 0 48 48"><use href="#p-luna" transform="translate(24 24) scale(1.2)"/></symbol>
+  <symbol id="w-poco" viewBox="0 0 48 48"><use href="#p-sole" transform="translate(30 18)"/><use href="#p-nube" transform="translate(-1 14) scale(.88)" fill="var(--nube)"/></symbol>
+  <symbol id="w-poco-n" viewBox="0 0 48 48"><use href="#p-luna" transform="translate(31 17)"/><use href="#p-nube" transform="translate(-1 14) scale(.88)" fill="var(--nube)"/></symbol>
+  <symbol id="w-nuvoloso" viewBox="0 0 48 48"><use href="#p-nube" transform="translate(0 4)" fill="var(--nube)"/></symbol>
+  <symbol id="w-coperto" viewBox="0 0 48 48"><use href="#p-nube" transform="translate(13 3) scale(.8)" fill="var(--nube2)"/><use href="#p-nube" transform="translate(0 8)" fill="var(--nube)"/></symbol>
+  <symbol id="w-nebbia" viewBox="0 0 48 48"><use href="#p-nube" transform="translate(0 -2)" fill="var(--nube)"/><path d="M9 35h30M13 41h22" stroke="var(--nube2)" stroke-width="3" stroke-linecap="round"/></symbol>
+  <symbol id="w-neve" viewBox="0 0 48 48"><use href="#p-nube" transform="translate(0 -3)" fill="var(--nube)"/><use href="#p-fiocco" x="13" y="37"/><use href="#p-fiocco" x="24" y="42"/><use href="#p-fiocco" x="35" y="37"/></symbol>
+  <symbol id="w-bagnata" viewBox="0 0 48 48"><use href="#p-nube" transform="translate(0 -3)" fill="var(--nube)"/><use href="#p-fiocco" x="13" y="38"/><use href="#p-goccia" x="24" y="40"/><use href="#p-fiocco" x="35" y="38"/></symbol>
+  <symbol id="w-mista" viewBox="0 0 48 48"><use href="#p-nube" transform="translate(0 -3)" fill="var(--nube)"/><use href="#p-goccia" x="13" y="38"/><use href="#p-fiocco" x="24" y="40"/><use href="#p-goccia" x="35" y="38"/></symbol>
+  <symbol id="w-pioggia" viewBox="0 0 48 48"><use href="#p-nube" transform="translate(0 -3)" fill="var(--nube)"/><use href="#p-goccia" x="13" y="37"/><use href="#p-goccia" x="24" y="41"/><use href="#p-goccia" x="35" y="37"/></symbol>
+  <symbol id="w-pioviggine" viewBox="0 0 48 48"><use href="#p-nube" transform="translate(0 -3)" fill="var(--nube)"/><use href="#p-goccia" transform="translate(18 37) scale(.8)"/><use href="#p-goccia" transform="translate(30 40) scale(.8)"/></symbol>
+</defs></svg>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="top">
+      <h1>Neve · Ponte di Legno e Tonale</h1>
+      <div class="azioni">
+        <span class="chip" id="agg"><span class="dot"></span><span>Carico i dati…</span></span>
+        <button class="btn" id="aggiorna"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5"/></svg><span>Aggiorna</span></button>
+      </div>
+    </div>
+    <p class="nota-agg" id="notaAgg" role="status"></p>
+    <div class="ora-pdl"><div id="heroIcona"></div><div>
+      <p class="dove" id="heroDove">Ponte di Legno adesso</p>
+      <p class="verdetto" id="verdetto">Un momento…</p>
+      <p class="poi" id="poi"></p></div></div>
+  </div>
+  <div class="scena" id="scena" role="group" aria-label="La valle da sopra Temù verso il Tonale">
+    <canvas id="valle" aria-hidden="true"></canvas><canvas id="cadono" aria-hidden="true"></canvas>
+    <button class="luogo" data-punto="tonale" hidden></button><button class="luogo" data-punto="pdl" hidden></button>
+    <i class="mira" id="mira" hidden></i><div class="lettura" id="lettura" hidden></div>
+  </div>
+  <div class="tempo"><div class="wrap">
+    <button class="tondo" id="scorri" aria-label="Fai scorrere le prossime ore"></button>
+    <output id="quando" for="tempo">Adesso<small>&nbsp;</small></output>
+    <div class="cursore"><input type="range" id="tempo" min="0" max="12" value="0" aria-label="Ora da vedere nel disegno della valle"><div class="tacche" id="tacche" aria-hidden="true"></div></div>
+  </div></div>
+</header>
+<nav aria-label="Sezioni"><div class="wrap">
+  <a href="#adesso">Adesso</a><a href="#ore">Ore</a><a href="#giorni">7 giorni</a><a href="#radar">Radar</a><a href="#neve">Neve a terra</a><a href="#commento">Commento</a><a href="#esperti">Per esperti</a>
+</div></nav>
+
+<main class="wrap">
+  <p class="didascalia">Il rilievo è quello vero. Muovi la barra per vedere le prossime ore; passa il dito o il mouse sulla montagna per leggere quota, temperatura e cosa cade lì. La neve disegnata è una stima.</p>
+  <section id="adesso">
+    <h2>Adesso</h2>
+    <p class="lead" id="sintesi"></p>
+    <div class="luoghi" id="luoghi"><p class="vuoto">In attesa dei dati…</p></div>
+  </section>
+
+  <section id="ore">
+    <div class="testa"><div><h2>Ora per ora</h2><p class="lead" id="oreLead"></p></div><div class="seg" data-luogo role="group" aria-label="Località per le ore"></div></div>
+    <div class="card">
+      <div class="strip" id="strip"><div class="dentro" id="oreDentro"><div class="ore" id="oreGriglia"></div><svg id="quota" role="img"></svg></div></div>
+      <div class="dett" id="oraDett" aria-live="polite"></div>
+    </div>
+    <div class="card" style="margin-top:16px"><h3>Ponte di Legno, cosa aspettarsi</h3><ol class="fasi" id="fasi"></ol></div>
+  </section>
+
+  <section id="giorni">
+    <div class="testa"><div><h2>Prossimi 7 giorni</h2><p class="lead">Tocca un giorno per i dettagli. I centimetri sono neve fresca: l'intervallo in cui cadono 8 scenari su 10.</p></div><div class="seg" data-luogo role="group" aria-label="Località per i giorni"></div></div>
+    <div class="setti"><div class="card" id="listaGiorni"></div>
+      <div class="card"><h3 id="cumTitolo">Neve fresca in arrivo</h3><div id="totali"></div>
+        <svg id="cum" role="img" aria-label="Neve fresca accumulata nei prossimi giorni"></svg>
+        <div class="legend"><span><i class="sw" style="background:var(--neve)"></i>Tonale</span><span><i class="sw" style="background:var(--accent)"></i>Ponte di Legno</span><span>Linea: scenario centrale. Fascia: 8 su 10.</span></div></div></div>
+  </section>
+
+  <section id="radar">
+    <div class="testa"><div><h2>Radar in diretta</h2><p class="lead">Le ultime 2 ore. I numeri sono le temperature delle stazioni: blu sotto zero, verde sopra. Il radar non distingue pioggia e neve, e tra le montagne vede meno di quello che cade.</p></div>
+      <div class="seg" id="zoomseg" role="group" aria-label="Area del radar"><button data-z="zona" aria-pressed="true">Zona</button><button data-z="alpi" aria-pressed="false">Alpi</button><button data-z="nord" aria-pressed="false">Nord Italia</button></div></div>
+    <div class="mapwrap"><div id="mappa" role="region" aria-label="Mappa radar con le stazioni"></div><div class="targa" id="targa">…<small>carico il radar</small></div><button class="sblocca" id="sblocca" hidden>Tocca per muovere la mappa</button></div>
+    <div class="radarbar"><button class="tondo" id="play" aria-label="Metti in pausa"></button><input type="range" id="slider" min="0" max="0" value="0" aria-label="Ora del radar"><span class="scala"><span>debole</span><i></i><span>forte</span></span></div>
+  </section>
+
+  <section id="neve">
+    <h2>Neve a terra</h2>
+    <p class="lead">Dal basso verso l'alto. In paese non c'è un rilievo ufficiale: il più vicino è Case Pirli, 380 m più su.</p>
+    <div class="card"><ul class="manto" id="manto"><li>Carico i rilievi…</li></ul></div>
+  </section>
+
+  <section id="commento">
+    <h2>Il commento</h2>
+    <p class="lead">Scritto da Claude a ogni analisi, guardando i dati di questa pagina e la webcam. È un'interpretazione, non una misura.</p>
+    <div class="comm" id="comm"></div>
+  </section>
+
+  <section id="esperti" class="esperti">
+    <h2>Per esperti</h2>
+    <details data-disegna="modelli"><summary>Tutti i modelli, giorno per giorno<svg class="ic freccia" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="dentro2"><div class="testa"><p class="lead">Neve stimata in centimetri e acqua in millimetri. In alto i modelli a 1–2 km, i più adatti alle valli alpine; sotto i globali.</p><div class="seg" data-luogo role="group" aria-label="Località per i modelli"></div></div><div class="scroll"><table id="tab-modelli"></table></div></div></details>
+    <details data-disegna="stazioni"><summary>Le stazioni per quota<svg class="ic freccia" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="dentro2"><p class="lead">Ogni punto è una stazione, all'altezza della sua quota. A sinistra della linea tratteggiata l'aria è sotto zero.</p><svg id="prof" height="360" role="img" aria-label="Temperature delle stazioni per quota"></svg></div></details>
+    <details data-disegna="intensita"><summary>Intensità del radar e aria in arrivo<svg class="ic freccia" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="dentro2"><p class="lead">Millimetri all'ora nelle due ore prima dell'analisi: sopra i due paesi e nella zona da cui arriva il flusso.</p><svg id="spark" height="220" role="img" aria-label="Intensità del radar nelle due ore prima dell'analisi"></svg><div class="legend"><span><i class="sw" style="background:var(--mista)"></i>In arrivo</span><span><i class="sw" style="background:var(--neve)"></i>Tonale</span><span><i class="sw" style="background:var(--accent)"></i>Ponte di Legno</span></div></div></details>
+    <details><summary>Fonti, metodo e parole difficili<svg class="ic freccia" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="dentro2 grid2"><div><h3>Parole</h3><ul class="note">
+        <li><b>Quota neve</b>: l'altezza sopra cui cade neve, circa 250 m sotto lo zero termico.</li>
+        <li><b>Zero termico</b>: l'altezza a cui l'aria libera è a 0 °C.</li>
+        <li><b>Bulbo umido</b>: la temperatura dell'aria quando la pioggia o la neve la raffredda evaporando. Vicino a 0 °C o sotto, i fiocchi arrivano a terra.</li>
+        <li><b>mm</b>: litri d'acqua al metro quadro. Da 1 mm viene circa 1 cm di neve fresca, meno se è bagnata.</li>
+        <li><b>Scenari</b>: 122 simulazioni con partenze un po' diverse (ECMWF 51, ICON 40, GFS 31).</li></ul></div>
+      <div><h3>Fonti e calcolo</h3><ul class="note">
+        <li>Stazioni: Centro Meteo Lombardo, Meteotrentino. Neve a terra: Meteotrentino, ARPA Lombardia.</li>
+        <li>Radar: RainViewer. Webcam: Panomax. Mappa: OpenStreetMap, OpenTopoMap.</li>
+        <li>Modelli, via Open-Meteo: ICON-CH1 e CH2, ICON-2I, ICON-D2, AROME; ECMWF, ARPEGE, ICON-EU, UKMO, GFS. Anche le nuvole delle icone vengono da Open-Meteo.</li>
+        <li>Prossime ore: il valore centrale dei modelli a 1–2 km, corretto con l'ultima misura se la stazione funziona.</li>
+        <li>Tipo di precipitazione: il più caldo tra bulbo umido a terra e spessore d'aria sopra lo zero.</li>
+        <li>Rilievo del disegno: <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Terrain Tiles</a> (Mapzen, SRTM, EU-DEM e altri). Boschi e case sono indicativi.</li></ul></div></div></details>
+  </section>
+</main>
+<footer class="wrap"><p>Analisi e commento ogni ora. Radar, stazioni Meteotrentino e webcam si aggiornano da soli finché la pagina è aperta. Progetto personale: per allerte e sicurezza in montagna valgono i bollettini ufficiali.</p><button class="btn" id="installa" hidden>Installa come app</button></footer>
+
+<dialog id="camgrande" aria-labelledby="camtit"><header><h3 id="camtit">Webcam</h3><button class="btn" id="camchiudi">Chiudi</button></header><div id="camscroll" tabindex="0"><img id="camimg" alt="" draggable="false"></div></dialog>
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<script src="valle.js"></script>
+<script src="app.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="" onload="avviaMappa()"></script>
+</body>
+</html>
