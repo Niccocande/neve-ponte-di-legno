@@ -73,7 +73,7 @@
   </div></div>
 </header>
 <nav aria-label="Sezioni"><div class="wrap">
-  <a href="#adesso">Adesso</a><a href="#ore">Ore</a><a href="#giorni">7 giorni</a><a href="#radar">Radar</a><a href="#neve">Neve a terra</a><a href="#commento">Commento</a><a href="#verifica">Verifica</a><a href="#esperti">Per esperti</a>
+  <a href="#adesso">Adesso</a><a href="#notte">Stanotte</a><a href="#ore">Ore</a><a href="#giorni">7 giorni</a><a href="#radar">Radar</a><a href="#neve">Neve a terra</a><a href="#commento">Commento</a><a href="#verifica">Verifica</a><a href="#esperti">Per esperti</a>
 </div></nav>
 
 <main class="wrap">
@@ -82,6 +82,12 @@
     <h2>Adesso</h2>
     <p class="lead" id="sintesi"></p>
     <div class="luoghi" id="luoghi"><p class="vuoto">In attesa dei dati…</p></div>
+  </section>
+
+  <section id="notte">
+    <div class="testa"><div><h2 id="nTitolo">Stanotte</h2><p class="lead" id="nLead"></p></div>
+      <div class="sonno"><label>A letto <select id="nLetto"></select></label><label>Sveglia <select id="nSveglia"></select></label></div></div>
+    <div class="luoghi" id="nSchede"><p class="vuoto">In attesa dei dati…</p></div>
   </section>
 
   <section id="ore">
@@ -162,6 +168,7 @@
 <script src="valle.js"></script>
 <script src="app.js"></script>
 <script src="verifica.js"></script>
+<script src="notte.js"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="" onload="avviaMappa()"></script>
 </body>
 </html>

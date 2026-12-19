@@ -10,7 +10,7 @@ window.Verifica = (() => {
   async function carica() {
     const giu = async (u) => { try { const r = await fetch(u + "?t=" + Math.floor(Date.now() / 6e4), {cache: "no-store"}); return r.ok ? await r.json() : null; } catch (e) { return null; } };
     const T = (await Promise.all(URLS.map(giu))).filter((x) => x && x.aggiornato).sort((a, b) => Date.parse(b.aggiornato) - Date.parse(a.aggiornato));
-    if (T.length) V = T[0]; disegna(); return T.length > 0;
+    if (T.length) V = T[0]; disegna(); if (window.Notte) { Notte.disegna(); if (D) scena(); } return T.length > 0;
   }
   // somma i voti di tutti i giorni per una località e un anticipo
   function somma(id, h) {
@@ -74,5 +74,5 @@ window.Verifica = (() => {
   }
   $("verAnticipo").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b && V) { anticipo = b.dataset.h; vivo(); } });
   carica(); setInterval(carica, 6e5);
-  return {carica, disegna: () => V && disegna()};
+  return {carica, disegna: () => V && disegna(), diario: () => V && V.diario};
 })();

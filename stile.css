@@ -106,6 +106,16 @@ dl.mis div{display:flex;flex-direction:column-reverse;justify-content:flex-end}
 .dett{border-top:1px solid var(--line);margin-top:10px;padding-top:14px;display:flex;gap:12px 28px;flex-wrap:wrap;align-items:center}
 .dett .riga{flex:1 1 250px}.dett .riga p small{display:block;font:400 15px/1.4 Barlow,sans-serif;color:var(--muted)}
 .dett dl{flex:2 1 380px;grid-template-columns:repeat(4,1fr)}
+/* stanotte */
+.sonno{display:flex;flex-wrap:wrap;gap:10px 16px}.sonno label{display:inline-flex;align-items:center;gap:8px;color:var(--muted)}
+.sonno select{font:inherit;font-weight:600;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:6px 10px;cursor:pointer}.sonno select:hover{border-color:var(--muted)}
+.nott .corpo{display:grid;padding:0;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:18px;align-items:center;margin:12px 0 14px}.nott .corpo svg{width:100%;height:auto;display:block}
+.esito b{display:block;white-space:nowrap;font:600 46px/1 var(--cond);font-variant-numeric:tabular-nums}.esito span{display:block;margin-top:6px;line-height:1.35}
+.scarpone .aria{fill:light-dark(#dfe9f5,#17304c)}.scarpone .righello path{stroke:var(--muted);stroke-width:1.4;fill:none}.scarpone .righello text{font:600 12px Barlow,sans-serif;fill:var(--muted)}
+.scarpone .prato{fill:light-dark(#8d9a78,#4d5a45)}.scarpone .vecchia{fill:light-dark(#b9c9dd,#7f95b3)}.scarpone .gamba{fill:light-dark(#3c5573,#5d7899)}.scarpone .pelle{fill:#a8582c}.scarpone .suola{fill:#3a2a22}.scarpone .lacci{stroke:#f3d9b8;stroke-width:1;fill:none;stroke-linecap:round}
+.scarpone .fresca{fill:#ffffffe6}.scarpone .forse{fill:#ffffff8c}.scarpone .f{fill:#fff}.scarpone .g{stroke:var(--pioggia);stroke-width:1.6;stroke-linecap:round}.scarpone .pozza{fill:light-dark(#7fa9c9,#5687ad)}
+.orette{list-style:none;display:flex;gap:4px;margin:0 0 6px;padding:0}.orette li{flex:1;display:flex;flex-direction:column;justify-content:end;height:74px;text-align:center}.orette i{display:block;height:calc((100% - 20px)*var(--p,1));background:linear-gradient(var(--c),var(--c)) bottom/100% var(--h) no-repeat;border-bottom:1px solid var(--line)}.orette span{font-size:13px;line-height:20px;color:var(--muted);font-variant-numeric:tabular-nums}
+.nott .legend{margin-bottom:8px}
 /* fasi */
 .fasi{list-style:none;margin:0;padding:0}
 .fasi li{display:grid;grid-template-columns:108px 52px 1fr auto;gap:4px 12px;align-items:center;padding:11px 0;border-top:1px solid var(--line)}
@@ -173,6 +183,7 @@ footer{padding:34px 0 56px;color:var(--muted);font-size:14px}footer p{max-width:
 footer .btn{background:var(--card);border-color:var(--line);color:var(--ink)}footer .btn:hover{background:var(--line)}
 @media (max-width:900px){.setti{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:620px){
+.nott .corpo{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:12px;align-items:start}.esito b{font-size:38px}.esito span{font-size:15px}.sonno{justify-content:space-between;width:100%}
 section{padding-top:36px}h2{font-size:29px}
 .ora-pdl{gap:8px;margin-top:12px}.ora-pdl .wi{width:84px;height:84px;margin:-2px 0 0 -10px}.poi{font-size:16px}
 .scena{height:330px;margin-top:-16px}.luogo .wi{width:28px;height:28px}.luogo{padding-right:9px}

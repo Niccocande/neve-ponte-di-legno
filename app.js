@@ -136,7 +136,7 @@ function testata() {
 }
 // neve a terra lungo il tempo: scende dove nevica, risale dove piove
 function coperturaA(i) {
-  const F = future("pdl"), qn = quotaNeveOra(); let c = copertura ?? 1650;
+  const F = future("pdl"), qn = quotaNeveOra(); let c = copertura ?? 1650; if (window.Notte && Notte.rimasta() > .15) c = Math.min(c, 1180);
   if (qn != null && (adessoDi("pdl") || {}).tipo !== "-") c = Math.min(c, qn + 250);
   for (let k = 0; k < i; k++) { const f = F[k]; if (f.tipo === "-" || f.prec_mm < .2 || f.quota_neve_m == null) continue; if (f.quota_neve_m + 200 < c) c = f.quota_neve_m + 200; else if (f.quota_neve_m - 100 > c) c += Math.min(120, f.quota_neve_m - 100 - c); }
   return c;
@@ -400,9 +400,9 @@ async function caricaStazioni() {
   esito("stazioni", buone > 0); esito("alcune stazioni", !buone || buone === STAZ.length);
   try { // spessore della neve al passo, ogni 15 minuti
     const doc = new DOMParser().parseFromString(await (await fetch(MT + "getLastDataOfMeteoStation?codice=T0360")).text(), "text/xml"), S = [...doc.getElementsByTagName("snow_depth")].map((g) => [new Date(testoDi(g, "date") + ":00"), parseFloat(testoDi(g, "value"))]).filter((x) => isFinite(x[1]) && isFinite(x[0]));
-    const u = S[S.length - 1], p = u && S.find((x) => Math.abs(u[0] - x[0] - 36e5) < 6e5); if (p && LIVE.T0360 && Date.now() - u[0] < 2 * 36e5) LIVE.T0360.neve1h = u[1] - p[1];
+    if (LIVE.T0360) LIVE.T0360.manto = S; const u = S[S.length - 1], p = u && S.find((x) => Math.abs(u[0] - x[0] - 36e5) < 6e5); if (p && LIVE.T0360 && Date.now() - u[0] < 2 * 36e5) LIVE.T0360.neve1h = u[1] - p[1];
   } catch (e) {}
-  pinStazioni(); if (D) { testata(); luoghi(); pinLocalita(); }
+  pinStazioni(); if (window.Notte) Notte.disegna(); if (D) { testata(); luoghi(); pinLocalita(); }
 }
 
 // ---------- neve a terra
