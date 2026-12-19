@@ -34,7 +34,7 @@ window.Verifica = (() => {
     $("verTabPassato").innerHTML = tabella(T);
     const g = (d) => new Date(d + "T12:00").toLocaleDateString("it-IT", {day: "numeric", month: "long"});
     $("verEsito").innerHTML = `<p><b>Temperatura:</b> il metodo del sito ${posto(T, iT)}, con ${n(T[iT].T, 1)}° di errore medio.${iT ? ` Meglio: ${T.slice(0, iT).map((r) => NOMI[r.f]).join(", ")}.` : ""}</p><p><b>Pioggia sì o no:</b> ${posto(P, iP)}.${iP ? ` Meglio: ${P.slice(0, iP).map((r) => NOMI[r.f]).join(", ")}.` : ""}</p>`;
-    $("verNotaPassato").textContent = `Dal ${g(p.dal)} al ${g(p.al)}, ${n(p.ore)} ore. Previsioni fatte il giorno prima, confrontate con la stazione ARPA di Case Pirli (1640 m). La pioggia è contata solo sopra 1,5°, perché con la neve i pluviometri misurano troppo poco. È il metodo di base del sito, senza le correzioni con le ultime misure. Yr manca: non esiste un archivio delle sue previsioni.`;
+    $("verNotaPassato").textContent = `Dal ${g(p.dal)} al ${g(p.al)}, ${n(p.ore)} ore. Previsioni fatte il giorno prima, confrontate con la stazione ARPA di Case Pirli (1640 m). La pioggia è contata solo sopra 1,5°, perché con la neve i pluviometri misurano troppo poco. Per il sito è il metodo di base, senza le correzioni con le ultime misure: la media di ICON-2I e AROME per la temperatura, il valore centrale dei modelli per la pioggia. La media è stata scelta guardando proprio questi 90 giorni: il giudizio imparziale è quello dal vivo, qui sotto. Yr manca: non esiste un archivio delle sue previsioni.`;
   }
 
   function vivo() {
