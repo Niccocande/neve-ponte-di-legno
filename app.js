@@ -2,6 +2,8 @@
 // ---------- dove stanno i dati
 // analisi oraria: prima il ramo dei dati su GitHub, poi la copia pubblicata col sito; vince la piu' recente
 const DATI_URL = ["https://raw.githubusercontent.com/Niccocande/neve-ponte-di-legno/refs/heads/claude/dati/bundle.json", "data/bundle.json"];
+// pagine ufficiali del comprensorio: foto nitide e navigabili, con la diretta video
+const DIRETTA = {pdl: "https://pontedilegnotonale.panomax.com/pontedilegno", tonale: "https://pontedilegnotonale.panomax.com/passodeltonale"};
 const CAM = {pdl: "https://live-image.panomax.com/cams/10524/recent_reduced.jpg", tonale: "https://live-image.panomax.com/cams/10583/recent_reduced.jpg"};
 const MT = "https://dati.meteotrentino.it/service.asmx/";
 const POSTI = {pdl: {nome: "Ponte di Legno", corto: "Ponte di Legno", quota: 1260, la: 46.259, lo: 10.51}, tonale: {nome: "Passo del Tonale", corto: "Tonale", quota: 1880, la: 46.2626, lo: 10.5968}};
@@ -32,7 +34,7 @@ const GIU = '<svg class="ic freccia" viewBox="0 0 24 24" aria-hidden="true"><pat
 const calmo = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const ricorda = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } };
 
-let D = null, LIVE = {}, CIELO = {}, copertura = null, passoTempo = 0, oraScelta = 0;
+let D = null, LIVE = {}, CIELO = {}, copertura = null, passoTempo = 0, oraTempo = null, TACCHE = [], oraScelta = 0;
 let luogo = new URLSearchParams(location.search).get("luogo") || ricorda("luogo"); if (!POSTI[luogo]) luogo = "pdl";
 
 // ---------- cielo (Open-Meteo): serve per le icone dei momenti asciutti
@@ -74,15 +76,18 @@ function retta() {
 const bulbo = (T, U) => T * Math.atan(.151977 * Math.sqrt(U + 8.313659)) + Math.atan(T + U) - Math.atan(U - 1.676331) + .00391838 * U ** 1.5 * Math.atan(.023101 * U) - 4.686035;
 function adessoDi(id) {
   const a = D.adesso.find((x) => x.id === id); if (!a) return null;
-  const s = {id, ...POSTI[id], tipo: tipoDi(a.tipo), I: a.intensita_mm_h || 0, T: a.T, Tw: a.Tw, UR: a.UR, oggi: a.prec_oggi_mm, quando: a.ora_obs, live: false, stimata: false, pausa: false};
+  const s = {id, ...POSTI[id], tipo: tipoDi(a.tipo), I: a.intensita_mm_h || 0, T: a.T, Tw: a.Tw, UR: a.UR, oggi: a.prec_oggi_mm, quando: a.ora_obs, live: false, stimata: false, pausa: false, neve1h: a.neve_1h_cm};
   const [h, m] = String(a.ora_obs || "").split(":").map(Number), oss = analisi(); oss.setHours(h || 0, m || 0, 0, 0); if (oss - analisi() > 36e5) oss.setDate(oss.getDate() - 1);
-  const v = LIVE.T0360;
+  const v = LIVE.T0360; if (id === "tonale" && v && v.neve1h != null) s.neve1h = v.neve1h;
   if (id === "tonale" && v && isFinite(v.T) && v.t > oss) {
     Object.assign(s, {T: v.T, UR: v.UR, Tw: v.UR != null ? bulbo(v.T, v.UR) : null, oggi: v.oggi, p1h: v.p1h, quando: ora(v.t), live: true});
+    s.I = Math.max(s.I, v.p1h || 0);
+    if (s.tipo === "-" && v.p1h >= .2) s.tipo = v.T <= .5 ? "neve" : v.T <= 2 ? "mista" : "pioggia";
     if (s.tipo !== "-" && v.p1h < .1) s.pausa = true;
   }
   if (id === "pdl" && (analisi() - oss > 75 * 6e4 || /stimat/.test(a.nota || ""))) {
-    const f = retta(); if (f) { s.T = f(1260); s.Tw = null; s.UR = null; s.stimata = true; }
+    const f = a.stimata && a.T != null ? null : retta();
+    if (a.stimata && a.T != null) { s.UR = null; s.stimata = true; } else if (f) { s.T = f(1260); s.Tw = null; s.UR = null; s.stimata = true; }
   }
   const w = tempo(id, s.pausa ? "-" : s.tipo, s.I, Date.now()); s.ic = w.ic;
   s.testo = s.pausa ? maiusc(LAB[s.tipo]) + " in pausa" : s.tipo === "-" ? (w.txt === "asciutto" ? "Asciutto" : maiusc(w.txt) + ", asciutto") : maiusc(LAB[s.tipo]) + " " + forzaM(s.tipo, s.I);
@@ -118,10 +123,11 @@ function testata() {
   $("heroDove").textContent = "Ponte di Legno adesso";
   $("verdetto").innerHTML = `${esc(s.testo)}, <b>${s.stimata ? "circa " : ""}${n(s.T, s.stimata ? 0 : 1)}°</b>`;
   $("poi").innerHTML = prossimoCambio(s) + (terra ? ` A terra: ${esc(terra)}.` : "");
-  const F = future("pdl"); $("tempo").max = F.length;
+  // le ore finite escono dalla lista: si ritrova quella scelta dal suo orario, non dalla posizione sulla barra
+  const F = future("pdl"); TACCHE = F.map((f) => f.ts); passoTempo = oraTempo ? TACCHE.indexOf(oraTempo) + 1 : 0; if (!passoTempo) oraTempo = null;
+  $("tempo").max = F.length; $("tempo").disabled = $("scorri").disabled = !F.length;
   const k = Math.max(1, Math.ceil(F.length / 6));
   $("tacche").innerHTML = ["ora", ...F.map((f) => String(new Date(f.t).getHours()).padStart(2, "0"))].map((x) => `<span>${x}</span>`).join("");
-  if (passoTempo > F.length) passoTempo = 0;
   scena();
 }
 // neve a terra lungo il tempo: scende dove nevica, risale dove piove
@@ -132,8 +138,10 @@ function coperturaA(i) {
   return c;
 }
 let momento = null;
+const vaiA = (i) => { passoTempo = i; oraTempo = TACCHE[i - 1] || null; scena(); };
 function scena() {
-  const i = passoTempo, F = future("pdl"), G = future("tonale"), f = F[i - 1], g = G[i - 1];
+  if (!D) return; const F = future("pdl"); if (F.length !== TACCHE.length) { testata(); return; }
+  const i = passoTempo, f = F[i - 1], g = f && future("tonale").find((x) => x.ts === f.ts);
   const a = adessoDi("pdl"), b = adessoDi("tonale"); if (!a || !b) return;
   const t = f ? f.t + 18e5 : Date.now(), v = {};
   v.pdl = f ? {T: f.T, ...tempo("pdl", f.tipo, f.prec_mm, t)} : {T: a.T, ic: a.ic, txt: a.pausa ? "in pausa" : a.tipo === "-" ? "asciutto" : LAB[a.tipo]};
@@ -150,11 +158,11 @@ function scena() {
 let giro = null;
 function scorri(v) {
   clearInterval(giro); giro = null;
-  if (v) { if (passoTempo >= +$("tempo").max) passoTempo = 0; giro = setInterval(() => { if (passoTempo >= +$("tempo").max) { scorri(false); return; } passoTempo++; scena(); }, 900); }
+  if (v) { if (passoTempo >= +$("tempo").max) vaiA(0); giro = setInterval(() => { if (passoTempo >= +$("tempo").max) { scorri(false); return; } vaiA(passoTempo + 1); }, 900); }
   $("scorri").innerHTML = v ? PAUSA : PLAY; $("scorri").setAttribute("aria-label", v ? "Ferma" : "Fai scorrere le prossime ore");
 }
 $("scorri").addEventListener("click", () => scorri(!giro)); scorri(false);
-$("tempo").addEventListener("input", (e) => { scorri(false); passoTempo = +e.target.value; scena(); });
+$("tempo").addEventListener("input", (e) => { scorri(false); vaiA(+e.target.value); });
 // lettura della quota sotto il dito
 const sc = $("scena");
 function leggi(e) {
@@ -175,22 +183,16 @@ const camUrl = (id) => CAM[id] + "?t=" + Math.floor(Date.now() / 3e5);
 function luoghi() {
   const box = $("luoghi"), html = ["pdl", "tonale"].map((id) => {
     const s = adessoDi(id); if (!s) return "";
-    const fonte = s.stimata ? "La stazione del paese non trasmette dati recenti: temperatura stimata da quelle vicine." : (s.live ? '<span class="live">In diretta</span>, stazione' : "Stazione") + " delle " + esc(s.quando) + (s.UR != null && !(id === "pdl" && s.UR > 62 && s.UR < 66) ? ", umidità " + n(s.UR) + "%" : "") + ".";
+    const fonte = s.stimata ? "La stazione del paese è ferma: temperatura stimata da Case Pirli, a 3 km e 1640 m, e dalle altre vicine." : (s.live ? '<span class="live">In diretta</span>, stazione' : "Stazione") + " delle " + esc(s.quando) + (s.UR != null && !(id === "pdl" && s.UR > 62 && s.UR < 66) ? ", umidità " + n(s.UR) + "%" : "") + ".";
     const t = (D.commento.find((c) => c.sezione === (id === "pdl" ? "nowcast_pdl" : "nowcast_tonale")) || {}).testo || "";
-    return `<article class="luogocard" id="c-${id}"><button class="cam" data-cam="${id}" aria-label="Ingrandisci la webcam di ${esc(s.nome)}"><img src="${camUrl(id)}" alt="Webcam di ${esc(s.nome)}" onerror="this.closest('.cam').hidden=true"><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/></svg>Webcam in diretta</span></button>
+    return `<article class="luogocard" id="c-${id}"><a class="cam" data-cam="${id}" href="${DIRETTA[id]}" target="_blank" rel="noopener" aria-label="Apri la webcam in diretta di ${esc(s.nome)} sul sito Panomax"><img src="${camUrl(id)}" alt="Webcam di ${esc(s.nome)}" onerror="this.closest('.cam').hidden=true"><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>Apri la diretta</span></a>
       <div class="corpo"><h3>${esc(s.nome)}, ${n(s.quota)} m</h3><div class="riga">${wi(s.ic)}<p>${esc(s.testo)}</p><span class="T">${n(s.T, s.stimata ? 0 : 1)}°</span></div>
-      <dl class="mis"><div><dt>${s.p1h != null ? "acqua nell'ultima ora" : "intensità dal radar"}</dt><dd>${s.p1h != null ? n(s.p1h, 1) + " mm" : n(s.I, 1) + " mm/h"}</dd></div><div><dt>acqua oggi</dt><dd>${n(s.oggi, 1)} mm</dd></div><div><dt>bulbo umido, sotto 0° nevica</dt><dd>${s.Tw == null ? "—" : n(s.Tw, 1) + "°"}</dd></div></dl>
+      <dl class="mis"><div><dt>${s.p1h != null ? "acqua nell'ultima ora" : id === "tonale" ? "intensità, radar e stazione" : "intensità dal radar"}</dt><dd>${s.p1h != null ? n(s.p1h, 1) + " mm" : n(s.I, 1) + " mm/h"}</dd></div>${s.neve1h != null && s.neve1h >= 0 ? `<div><dt>neve nell'ultima ora, al sensore</dt><dd>${s.neve1h > 0 ? "+" : ""}${n(s.neve1h)} cm</dd></div>` : `<div><dt>acqua oggi</dt><dd>${n(s.oggi, 1)} mm</dd></div>`}<div><dt>bulbo umido, sotto 0° nevica</dt><dd>${s.Tw == null ? "—" : n(s.Tw, 1) + "°"}</dd></div></dl>
       <p class="small muted">${fonte}</p><p>${esc(t)}</p></div></article>`;
   }).join("");
   if (box.dataset.h !== html) { box.innerHTML = html; box.dataset.h = html; }
   $("sintesi").textContent = (D.commento.find((c) => c.sezione === "sintesi") || {}).testo || "";
 }
-// webcam a tutto schermo
-$("luoghi").addEventListener("click", (e) => { const b = e.target.closest(".cam"); if (!b) return; const id = b.dataset.cam, im = $("camimg");
-  im.src = camUrl(id); im.alt = "Webcam di " + POSTI[id].nome; $("camtit").textContent = POSTI[id].nome + ", webcam in diretta"; $("camgrande").showModal();
-  const c = $("camscroll"), centra = () => { c.scrollLeft = (c.scrollWidth - c.clientWidth) / 2; }; im.complete ? centra() : im.addEventListener("load", centra, {once: true}); });
-$("camchiudi").addEventListener("click", () => $("camgrande").close());
-{ const c = $("camscroll"); let x0 = null, s0 = 0; c.addEventListener("pointerdown", (e) => { if (e.pointerType === "mouse") { x0 = e.clientX; s0 = c.scrollLeft; c.setPointerCapture(e.pointerId); } }); c.addEventListener("pointermove", (e) => { if (x0 != null) c.scrollLeft = s0 - (e.clientX - x0); }); ["pointerup", "pointercancel"].forEach((k) => c.addEventListener(k, () => { x0 = null; })); }
 
 // ---------- ora per ora
 function ore() {
@@ -321,7 +323,7 @@ document.querySelectorAll("details[data-disegna]").forEach((d) => d.addEventList
 
 // ---------- scelta del posto, una sola per tutta la pagina
 document.querySelectorAll("[data-luogo]").forEach((s) => { s.innerHTML = Object.entries(POSTI).map(([id, p]) => `<button data-s="${id}" aria-pressed="${id === luogo}">${p.corto}</button>`).join(""); s.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) scegli(b.dataset.s); }); });
-function scegli(id) { luogo = id; ricorda("luogo", id); document.querySelectorAll("[data-luogo] button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.s === id)); if (D) { ore(); giorni(); esperti(); } }
+function scegli(id) { luogo = id; ricorda("luogo", id); document.querySelectorAll("[data-luogo] button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.s === id)); if (D) { ore(); giorni(); esperti(); } if (window.Verifica) window.Verifica.disegna(); }
 
 function tutto() { if (!D) return; testata(); luoghi(); ore(); fasi(); giorni(); commento(); esperti(); pinLocalita(); }
 
@@ -389,6 +391,10 @@ async function caricaStazioni() {
     const T = ultimo(doc, "temperatura_aria", "temperatura"), U = ultimo(doc, "umidita_relativa", "rh"), V = ultimo(doc, "vento_al_suolo", "v"), o = doc.getElementsByTagName("rain")[0]; if (!T) return;
     LIVE[cod] = {nome, quota, la, lo, T: T.v, t: T.t, UR: U && U.v, vento: V && V.v * 3.6, p1h: sommaOre(doc, 1), oggi: o ? parseFloat(o.textContent) : null};
   } catch (e) {} }));
+  try { // spessore della neve al passo, ogni 15 minuti
+    const doc = new DOMParser().parseFromString(await (await fetch(MT + "getLastDataOfMeteoStation?codice=T0360")).text(), "text/xml"), S = [...doc.getElementsByTagName("snow_depth")].map((g) => [new Date(testoDi(g, "date") + ":00"), parseFloat(testoDi(g, "value"))]).filter((x) => isFinite(x[1]) && isFinite(x[0]));
+    const u = S[S.length - 1], p = u && S.find((x) => Math.abs(u[0] - x[0] - 36e5) < 6e5); if (p && LIVE.T0360 && Date.now() - u[0] < 2 * 36e5) LIVE.T0360.neve1h = u[1] - p[1];
+  } catch (e) {}
   pinStazioni(); if (D) { testata(); luoghi(); pinLocalita(); }
 }
 
@@ -426,13 +432,13 @@ $("aggiorna").addEventListener("click", async () => {
 const voci = [...document.querySelectorAll("nav a")];
 const io = new IntersectionObserver((E) => E.forEach((e) => { if (!e.isIntersecting) return; voci.forEach((a) => { const si = a.getAttribute("href") === "#" + e.target.id; a.classList.toggle("on", si); if (si) { a.setAttribute("aria-current", "true"); const w = a.parentNode; w.scrollTo({left: a.offsetLeft - w.clientWidth / 2 + a.offsetWidth / 2}); } else a.removeAttribute("aria-current"); }); }), {rootMargin: "-40% 0px -55% 0px"});
 document.querySelectorAll("main section").forEach((s) => io.observe(s));
-let largo = innerWidth, rid = 0; addEventListener("resize", () => { if (innerWidth === largo) return; largo = innerWidth; cancelAnimationFrame(rid); rid = requestAnimationFrame(() => { if (D) { disegnaQuota(future(luogo), POSTI[luogo].quota); cumulata(); esperti(); } }); });
+let largo = innerWidth, rid = 0; addEventListener("resize", () => { if (innerWidth === largo) return; largo = innerWidth; cancelAnimationFrame(rid); rid = requestAnimationFrame(() => { if (D) { disegnaQuota(future(luogo), POSTI[luogo].quota); cumulata(); esperti(); } if (window.Verifica) window.Verifica.disegna(); }); });
 let richiesta = null; addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); richiesta = e; $("installa").hidden = false; });
 $("installa").addEventListener("click", async () => { if (!richiesta) return; richiesta.prompt(); await richiesta.userChoice; richiesta = null; $("installa").hidden = true; });
 if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("sw.js").catch(() => {});
 
 caricaBundle(); caricaCielo(); caricaStazioni(); caricaNeve();
-setInterval(chip, 3e4);
+setInterval(() => { chip(); if (D && future("pdl").length !== TACCHE.length) { testata(); ore(); } }, 3e4);
 setInterval(() => { caricaBundle(); caricaRadar(); }, 3e5);
 setInterval(() => { caricaStazioni(); webcam(); if (D && !giro) ore(); }, 6e5);
 setInterval(() => { caricaNeve(); caricaCielo(); }, 36e5);

@@ -65,7 +65,7 @@
   </div></div>
 </header>
 <nav aria-label="Sezioni"><div class="wrap">
-  <a href="#adesso">Adesso</a><a href="#ore">Ore</a><a href="#giorni">7 giorni</a><a href="#radar">Radar</a><a href="#neve">Neve a terra</a><a href="#commento">Commento</a><a href="#esperti">Per esperti</a>
+  <a href="#adesso">Adesso</a><a href="#ore">Ore</a><a href="#giorni">7 giorni</a><a href="#radar">Radar</a><a href="#neve">Neve a terra</a><a href="#commento">Commento</a><a href="#verifica">Verifica</a><a href="#esperti">Per esperti</a>
 </div></nav>
 
 <main class="wrap">
@@ -112,6 +112,21 @@
     <div class="comm" id="comm"></div>
   </section>
 
+  <section id="verifica">
+    <h2>Verifica: ci azzecca davvero?</h2>
+    <p class="lead">Le previsioni del sito, salvate e confrontate con quello che è successo e con altre previsioni gratuite. Anche quando il sito perde.</p>
+    <p class="vuoto" id="verVuoto">Carico la verifica…</p>
+    <div id="verDati" hidden>
+      <div class="card" id="verPassato"><h3>Gli ultimi 90 giorni</h3><div class="esito" id="verEsito"></div><div class="scorre" tabindex="0" role="region" aria-label="Confronto sugli ultimi 90 giorni"><table id="verTabPassato"></table></div><p class="small muted" id="verNotaPassato"></p></div>
+      <div class="card"><div class="testa"><h3>Da adesso in poi, ora per ora</h3><div class="scelte"><div class="seg" id="verAnticipo" role="group" aria-label="Quante ore prima"><button data-h="3" aria-pressed="false">3 ore prima</button><button data-h="6" aria-pressed="true">6</button><button data-h="12" aria-pressed="false">12</button></div><div class="seg" data-luogo role="group" aria-label="Località per la verifica"></div></div></div>
+        <p id="verConta" aria-live="polite"></p><div class="avanza"><i id="verAvanza"></i></div>
+        <div class="scorre" tabindex="0" role="region" aria-label="Confronto dal vivo"><table id="verTabVivo" hidden></table></div><p class="small muted" id="verNotaVivo"></p>
+        <div id="verGrafBox" hidden><h3>Temperatura al Tonale, prevista 6 ore prima</h3><svg id="verGraf" height="220" role="img" aria-label="Temperatura misurata al Tonale e prevista da questo sito e da Yr"></svg><div class="legend"><span><i class="sw" style="background:var(--ink)"></i>Misurata</span><span><i class="sw" style="background:var(--accent)"></i>Questo sito</span><span><i class="sw" style="background:var(--neve)"></i>Yr</span></div></div></div>
+      <div class="card" id="verNeveBox"><h3>Neve fresca al Tonale in 24 ore</h3><div class="scorre" tabindex="0" role="region" aria-label="Neve fresca prevista e misurata"><table id="verTabNeve"></table></div><p class="small muted">Previsione della sera prima. La misura è il rilievo a mano delle 8 del mattino dopo. Fra parentesi, un intervallo indicativo ricavato dagli scenari. Per tutti 1 mm d'acqua vale 1 cm di neve.</p></div>
+      <p class="small muted">3B Meteo non è nel confronto automatico: vende i suoi dati e non ho trovato un permesso per raccoglierli. Puoi <a href="https://www.3bmeteo.com/meteo/ponte+di+legno" target="_blank" rel="noopener">aprire la sua previsione</a> e confrontarla a occhio.</p>
+    </div>
+  </section>
+
   <section id="esperti" class="esperti">
     <h2>Per esperti</h2>
     <details data-disegna="modelli"><summary>Tutti i modelli, giorno per giorno<svg class="ic freccia" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="dentro2"><div class="testa"><p class="lead">Neve stimata in centimetri e acqua in millimetri. In alto i modelli a 1–2 km, i più adatti alle valli alpine; sotto i globali.</p><div class="seg" data-luogo role="group" aria-label="Località per i modelli"></div></div><div class="scroll"><table id="tab-modelli"></table></div></div></details>
@@ -125,8 +140,9 @@
         <li><b>Scenari</b>: 122 simulazioni con partenze un po' diverse (ECMWF 51, ICON 40, GFS 31).</li></ul></div>
       <div><h3>Fonti e calcolo</h3><ul class="note">
         <li>Stazioni: Centro Meteo Lombardo, Meteotrentino. Neve a terra: Meteotrentino, ARPA Lombardia.</li>
-        <li>Radar: RainViewer. Webcam: Panomax. Mappa: OpenStreetMap, OpenTopoMap.</li>
+        <li>Radar: RainViewer. Webcam: Panomax, comprensorio Pontedilegno-Tonale. Mappa: OpenStreetMap, OpenTopoMap.</li>
         <li>Modelli, via Open-Meteo: ICON-CH1 e CH2, ICON-2I, ICON-D2, AROME; ECMWF, ARPEGE, ICON-EU, UKMO, GFS. Anche le nuvole delle icone vengono da Open-Meteo.</li>
+        <li>Verifica: previsioni di MET Norway (Yr, CC BY 4.0), ECMWF e GFS via Open-Meteo.</li>
         <li>Prossime ore: il valore centrale dei modelli a 1–2 km, corretto con l'ultima misura se la stazione funziona.</li>
         <li>Tipo di precipitazione: il più caldo tra bulbo umido a terra e spessore d'aria sopra lo zero.</li>
         <li>Rilievo del disegno: <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Terrain Tiles</a> (Mapzen, SRTM, EU-DEM e altri). Boschi e case sono indicativi.</li></ul></div></div></details>
@@ -134,11 +150,10 @@
 </main>
 <footer class="wrap"><p>Analisi e commento ogni ora. Radar, stazioni Meteotrentino e webcam si aggiornano da soli finché la pagina è aperta. Progetto personale: per allerte e sicurezza in montagna valgono i bollettini ufficiali.</p><button class="btn" id="installa" hidden>Installa come app</button></footer>
 
-<dialog id="camgrande" aria-labelledby="camtit"><header><h3 id="camtit">Webcam</h3><button class="btn" id="camchiudi">Chiudi</button></header><div id="camscroll" tabindex="0"><img id="camimg" alt="" draggable="false"></div></dialog>
-
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 <script src="valle.js"></script>
 <script src="app.js"></script>
+<script src="verifica.js"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="" onload="avviaMappa()"></script>
 </body>
 </html>
