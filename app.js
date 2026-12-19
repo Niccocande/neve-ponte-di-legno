@@ -118,7 +118,8 @@ function prossimoCambio(s) {
 function chip() {
   if (!D) return; const a = analisi(), m = Math.max(0, Math.round((Date.now() - a) / 6e4));
   const fa = m < 1 ? "adesso" : m < 60 ? m + " min fa" : m < 1440 ? Math.floor(m / 60) + " h " + (m % 60 ? (m % 60) + " min " : "") + "fa" : "del " + a.toLocaleDateString("it-IT", {day: "numeric", month: "long"});
-  $("agg").innerHTML = `<span class="dot${m > 80 ? " old" : ""}"></span><span>Analisi delle ${ora(a)}, ${fa}</span>`;
+  const vecchi = /modelli delle (\d\d:\d\d)/.exec(D.stato[0].avvisi || "");   // Open-Meteo fermo: previsioni dalla riserva
+  $("agg").innerHTML = `<span class="dot${m > 80 ? " old" : ""}"></span><span>Analisi delle ${ora(a)}, ${fa}${vecchi ? ", previsioni delle " + vecchi[1] : ""}</span>`;
 }
 function testata() {
   chip(); const s = adessoDi("pdl"); if (!s) return;
