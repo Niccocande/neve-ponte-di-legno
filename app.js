@@ -97,7 +97,7 @@ function adessoDi(id) {
   s.testo = s.pausa ? maiusc(LAB[s.tipo]) + " in pausa" : s.tipo === "-" ? (w.txt === "asciutto" ? "Asciutto" : maiusc(w.txt) + ", asciutto") : maiusc(LAB[s.tipo]) + " " + forzaM(s.tipo, s.I);
   return s;
 }
-const quotaNeveOra = () => D.meta && D.meta.zero_osservato ? D.meta.zero_osservato - 250 : (future("pdl")[0] || {}).quota_neve_m ?? null;
+const quotaNeveOra = () => (D.adesso.find((x) => x.id === "pdl") || {}).quota_neve_m ?? (future("pdl")[0] || {}).quota_neve_m ?? null;
 // ore non ancora finite (ts è la fine dell'ora)
 const future = (id) => D.prossime_ore.filter((h) => h.id === id && new Date(h.ts) > Date.now() + 6e4).map((h) => ({...h, tipo: tipoDi(h.tipo), t: new Date(h.ts) - 36e5}));
 
