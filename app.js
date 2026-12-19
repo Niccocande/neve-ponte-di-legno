@@ -126,7 +126,7 @@ function testata() {
   $("heroIcona").innerHTML = wi(s.ic, s.testo);
   $("heroDove").textContent = "Ponte di Legno adesso";
   $("verdetto").innerHTML = `${esc(s.testo)}, <b>${s.stimata ? "circa " : ""}${n(s.T, s.stimata ? 0 : 1)}°</b>`;
-  $("poi").innerHTML = prossimoCambio(s) + (terra ? ` A terra: ${esc(terra)}.` : "");
+  $("poi").innerHTML = prossimoCambio(s) + (terra && /[a-z0-9]/i.test(terra) ? ` A terra: ${esc(terra)}.` : "");
   // le ore finite escono dalla lista: si ritrova quella scelta dal suo orario, non dalla posizione sulla barra
   const F = future("pdl"); TACCHE = F.map((f) => f.ts); passoTempo = oraTempo ? TACCHE.indexOf(oraTempo) + 1 : 0; if (!passoTempo) oraTempo = null;
   $("tempo").max = F.length; $("tempo").disabled = $("scorri").disabled = !F.length;
