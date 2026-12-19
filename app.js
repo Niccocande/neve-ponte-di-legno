@@ -37,6 +37,9 @@ const ricorda = (k, v) => { try { if (v === undefined) return localStorage.getIt
 let D = null, LIVE = {}, CIELO = {}, copertura = null, passoTempo = 0, oraTempo = null, TACCHE = [], oraScelta = 0;
 let luogo = new URLSearchParams(location.search).get("luogo") || ricorda("luogo"); if (!POSTI[luogo]) luogo = "pdl";
 
+// servizi che non hanno risposto all'ultimo tentativo: il tasto Aggiorna lo dice
+const FALLITI = new Set(), esito = (nome, ok) => { if (ok) FALLITI.delete(nome); else FALLITI.add(nome); };
+
 // ---------- cielo (Open-Meteo): serve per le icone dei momenti asciutti
 const chiaveOra = (t) => Math.floor(t / 36e5);
 async function caricaCielo() {
@@ -49,7 +52,8 @@ async function caricaCielo() {
       CIELO[id] = {o, g};
     });
     if (D) { testata(); luoghi(); ore(); giorni(); }
-  } catch (e) {}
+    esito("nuvole", true);
+  } catch (e) { esito("nuvole", false); }
 }
 const dataIso = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
 const cieloA = (id, t) => CIELO[id] && CIELO[id].o[chiaveOra(t)];
@@ -354,11 +358,12 @@ async function caricaRadar() {
   if (!mappa) return;
   try {
     const m = await (await fetch("https://api.rainviewer.com/public/weather-maps.json", {cache: "no-store"})).json(), N = (m.radar && m.radar.past) || [];
+    esito("radar", N.length > 0);
     if (!N.length || (frames.length && N[N.length - 1].time === frames[frames.length - 1].time)) return;
     livRadar.forEach((l) => mappa.removeLayer(l)); frames = N;
     livRadar = N.map((f) => L.tileLayer(m.host + f.path + "/256/{z}/{x}/{y}/2/1_0.png", {pane: "radar", opacity: 0, maxNativeZoom: 7, maxZoom: 13}).addTo(mappa));
     $("slider").max = N.length - 1; mostra(N.length - 1); avvia();
-  } catch (e) { if (!frames.length) $("targa").innerHTML = "—<small>radar non raggiungibile</small>"; }
+  } catch (e) { esito("radar", false);  if (!frames.length) $("targa").innerHTML = "—<small>radar non raggiungibile</small>"; }
 }
 function mostra(i) {
   if (!frames.length) return; fi = i; livRadar.forEach((l, k) => l.setOpacity(k === i ? .85 : 0));
@@ -386,11 +391,13 @@ const testoDi = (g, c) => { const v = g.getElementsByTagName(c)[0]; return v ? v
 const ultimo = (doc, gruppo, campo) => { const g = doc.getElementsByTagName(gruppo); for (let i = g.length - 1; i >= 0; i--) { const v = testoDi(g[i], campo); if (v !== "") return {v: parseFloat(v), t: new Date(testoDi(g[i], "data"))}; } return null; };
 const sommaOre = (doc, h) => { const g = doc.getElementsByTagName("precipitazione"); let s = 0, fine = null; for (let i = g.length - 1; i >= 0; i--) { const t = new Date(testoDi(g[i], "data")); fine = fine || t; if (fine - t >= h * 36e5) break; s += parseFloat(testoDi(g[i], "pioggia")) || 0; } return s; };
 async function caricaStazioni() {
+  let buone = 0;
   await Promise.all(STAZ.map(async ([cod, nome, quota, la, lo]) => { try {
     const doc = new DOMParser().parseFromString(await (await fetch(MT + "ultimiDatiStazione?codice=" + cod)).text(), "text/xml");
     const T = ultimo(doc, "temperatura_aria", "temperatura"), U = ultimo(doc, "umidita_relativa", "rh"), V = ultimo(doc, "vento_al_suolo", "v"), o = doc.getElementsByTagName("rain")[0]; if (!T) return;
-    LIVE[cod] = {nome, quota, la, lo, T: T.v, t: T.t, UR: U && U.v, vento: V && V.v * 3.6, p1h: sommaOre(doc, 1), oggi: o ? parseFloat(o.textContent) : null};
+    LIVE[cod] = {nome, quota, la, lo, T: T.v, t: T.t, UR: U && U.v, vento: V && V.v * 3.6, p1h: sommaOre(doc, 1), oggi: o ? parseFloat(o.textContent) : null}; buone++;
   } catch (e) {} }));
+  esito("stazioni", buone > 0); esito("alcune stazioni", !buone || buone === STAZ.length);
   try { // spessore della neve al passo, ogni 15 minuti
     const doc = new DOMParser().parseFromString(await (await fetch(MT + "getLastDataOfMeteoStation?codice=T0360")).text(), "text/xml"), S = [...doc.getElementsByTagName("snow_depth")].map((g) => [new Date(testoDi(g, "date") + ":00"), parseFloat(testoDi(g, "value"))]).filter((x) => isFinite(x[1]) && isFinite(x[0]));
     const u = S[S.length - 1], p = u && S.find((x) => Math.abs(u[0] - x[0] - 36e5) < 6e5); if (p && LIVE.T0360 && Date.now() - u[0] < 2 * 36e5) LIVE.T0360.neve1h = u[1] - p[1];
@@ -400,32 +407,41 @@ async function caricaStazioni() {
 
 // ---------- neve a terra
 async function caricaNeve() {
-  const S = [];
+  const S = []; let fonti = 0;
   await Promise.all([(async () => { try {
     const doc = new DOMParser().parseFromString(await (await fetch(MT + "tuttiUltimiRilieviNeve")).text(), "text/xml"), V = {};
     [...doc.getElementsByTagName("rilievo_neve")].forEach((b) => { const cod = testoDi(b, "codStaz"); if (!CAMPI[cod]) return;
       const [g, m, a] = testoDi(b, "dataMis").slice(0, 10).split("/"), o = testoDi(b, "oraDB").padStart(4, "0"), t = new Date(`${a}-${m}-${g}T${o.slice(0, 2)}:${o.slice(2)}:00`), hs = parseInt(testoDi(b, "hs"), 10), hn = parseInt(testoDi(b, "hn"), 10);
       if (isNaN(hs) || (V[cod] && V[cod].t >= t)) return; V[cod] = {nome: CAMPI[cod][0], quota: CAMPI[cod][1], hs, piu: isNaN(hn) ? null : hn, t, fonte: "rilievo a mano"}; });
-    S.push(...Object.values(V));
+    S.push(...Object.values(V)); if (Object.keys(V).length) fonti++;
   } catch (e) {} })(), (async () => { try {
     const da = new Date(Date.now() - 3 * 864e5).toISOString().slice(0, 19), q = "$where=" + encodeURIComponent(`idsensore in('9042','8020') AND data > '${da}'`) + "&$order=" + encodeURIComponent("data DESC") + "&$limit=900";
     const R = (await (await fetch("https://www.dati.lombardia.it/resource/647i-nhxk.json?" + q)).json()).filter((x) => x.stato !== "NA" && x.valore !== "-9999");
-    Object.keys(ARPA_NEVE).forEach((id) => { const s = R.filter((x) => x.idsensore === id); if (!s.length) return; const t = new Date(s[0].data), p = s.find((x) => t - new Date(x.data) >= 864e5), hs = parseFloat(s[0].valore); S.push({nome: ARPA_NEVE[id][0], quota: ARPA_NEVE[id][1], hs, piu: p ? Math.round(hs - parseFloat(p.valore)) : null, t, fonte: "sensore"}); });
+    Object.keys(ARPA_NEVE).forEach((id) => { const s = R.filter((x) => x.idsensore === id); if (!s.length) return; const t = new Date(s[0].data), p = s.find((x) => t - new Date(x.data) >= 864e5), hs = parseFloat(s[0].valore); S.push({nome: ARPA_NEVE[id][0], quota: ARPA_NEVE[id][1], hs, piu: p ? Math.round(hs - parseFloat(p.valore)) : null, t, fonte: "sensore"}); }); if (R.length) fonti++;
   } catch (e) {} })()]);
-  if (!S.length) { $("manto").innerHTML = "<li>Rilievi non raggiungibili adesso, riprovo tra un'ora.</li>"; return; }
+  esito("neve a terra", fonti === 2);
+  if (!S.length) { if (!$("manto").querySelector(".cm")) $("manto").innerHTML = "<li>Rilievi non raggiungibili adesso, riprovo tra un'ora.</li>"; return; }
   S.sort((a, b) => a.quota - b.quota); const mx = Math.max(60, ...S.map((s) => s.hs)), recente = (s) => Date.now() - s.t < 4 * 864e5;
   $("manto").innerHTML = S.map((s) => `<li><span>${esc(s.nome)}<small>${n(s.quota)} m, ${recente(s) ? s.t.toLocaleDateString("it-IT", {weekday: "short"}) + " " + ora(s.t) : "dato vecchio, " + s.t.toLocaleDateString("it-IT", {day: "numeric", month: "short"})}, ${s.fonte}</small></span><span class="metro"><i style="--w:${s.hs / mx * 100}%"></i></span><span class="cm">${n(s.hs)} cm<small${s.piu > 0 ? ' class="fresca"' : ""}>${s.piu == null ? "" : s.piu > 0 ? "+" + n(s.piu) + " in un giorno" : s.piu < 0 ? n(s.piu) + " in un giorno" : "stabile"}</small></span></li>`).join("");
   const c = S.find((s) => s.hs >= 3 && recente(s)); copertura = c ? c.quota : 2200; if (D) scena();
 }
 
 // ---------- aggiorna tutto
-const webcam = () => document.querySelectorAll(".cam img").forEach((im) => { im.src = camUrl(im.closest(".cam").dataset.cam); });
+const webcam = () => Promise.all([...document.querySelectorAll(".cam img")].map((im) => new Promise((r) => { im.onload = () => r(true); im.onerror = () => r(false); im.src = camUrl(im.closest(".cam").dataset.cam); }))).then((v) => esito("webcam", v.every(Boolean)));
+const ATTESA = 60, ATTESA_ERRORE = 15; // secondi prima di poter ripremere: evita richieste inutili ai servizi meteo
+// un servizio lento non deve tenere fermo il tasto: dopo 15 secondi si va avanti e lo si segnala
+const entro = (nome, p) => Promise.race([p, new Promise((r) => setTimeout(() => { r("tardi"); }, 15e3))]).then((r) => { if (r === "tardi") esito(nome, false); return r; });
 $("aggiorna").addEventListener("click", async () => {
-  const b = $("aggiorna"), s = b.querySelector("span"); b.disabled = true; b.classList.add("gira"); s.textContent = "Aggiorno…";
-  const [nuovo] = await Promise.all([caricaBundle(), caricaRadar(), caricaStazioni(), caricaNeve(), caricaCielo()]); webcam();
-  b.disabled = false; b.classList.remove("gira"); s.textContent = "Aggiorna";
-  $("notaAgg").textContent = nuovo === null ? "Analisi non raggiungibile. Riprova tra poco." : nuovo ? "Nuova analisi caricata." : "Radar, stazioni e webcam aggiornati. La prossima analisi esce poco dopo le " + String((new Date().getHours() + (new Date().getMinutes() >= 10 ? 1 : 0)) % 24).padStart(2, "0") + ":05.";
-  setTimeout(() => { $("notaAgg").textContent = ""; }, 9000);
+  const b = $("aggiorna"), s = b.querySelector("span"); if (b.getAttribute("aria-disabled") === "true") return;
+  b.setAttribute("aria-disabled", "true"); b.classList.add("gira"); s.textContent = "Aggiorno…"; $("notaAgg").textContent = "";
+  const [nuovo] = await Promise.all([entro("analisi", caricaBundle()), entro("radar", caricaRadar()), entro("stazioni", caricaStazioni()), entro("neve a terra", caricaNeve()), entro("nuvole", caricaCielo()), entro("webcam", webcam()),
+    entro("verifica", window.Verifica ? window.Verifica.carica().then((ok) => esito("verifica", ok)) : null), new Promise((r) => setTimeout(r, 1000))]);
+  if (nuovo !== "tardi") esito("analisi", nuovo !== null);
+  b.classList.remove("gira"); const adesso = new Date(), no = [...FALLITI];
+  $("notaAgg").textContent = no.length ? `Non ha risposto: ${no.join(", ")}. Il resto è aggiornato alle ${ora(adesso)}.` : `Tutto aggiornato alle ${ora(adesso)}. ` + (nuovo === true ? "C'è una nuova analisi." : "La prossima analisi esce poco dopo le " + String((adesso.getHours() + (adesso.getMinutes() >= 10 ? 1 : 0)) % 24).padStart(2, "0") + ":05.");
+  const fine = Date.now() + (no.length ? ATTESA_ERRORE : ATTESA) * 1000;
+  const conta = () => { const m = Math.ceil((fine - Date.now()) / 1000); if (m > 0) { s.textContent = `Tra ${m} s`; setTimeout(conta, 500); return; } b.removeAttribute("aria-disabled"); s.textContent = "Aggiorna"; $("notaAgg").textContent = ""; };
+  conta();
 });
 
 // ---------- menu, ridimensionamento, installazione
