@@ -52,8 +52,7 @@ const Valle = (() => {
     const {k: zoom, dx} = taglio(), da = Math.max(0, Math.floor(-dx / zoom) - 4), w = Math.min(W, Math.ceil((box.clientWidth - dx) / zoom) + 4) - da; if (w < 1) return; fascia = [da, da + w];
     const out = x.createImageData(w, H), o = out.data, q = st.neve, piove = st.tipo !== "-";
     const velo = piove ? Math.min(.42, .12 + st.mm * .12) : 0, [a0, a1, a2] = L.amb, [s0, s1, s2] = L.sol, [n0, n1, n2] = L.neb;
-    const b0 = a0 + s0 * .62, b1 = a1 + s1 * .62, b2 = a2 + s2 * .62;
-    // per ogni livello di quota quanto e' roccioso, per ogni livello di distanza quanta foschia
+        // per ogni livello di quota quanto e' roccioso, per ogni livello di distanza quanta foschia
     const KA = new Float32Array(256), HZ = new Float32Array(256);
     for (let i = 0; i < 256; i++) {
       const alt = 600 + i * 12, h = i / 255; KA[i] = Math.min(1, Math.max(0, (alt - 1900) / 500));
@@ -61,9 +60,9 @@ const Valle = (() => {
     }
     for (let y = 0, j = 0; y < H; y++) for (let i = y * W + da, fine = i + w; i < fine; i++, j += 4) {
       const cop = A[i + 2 * n]; if (cop < 8) continue;
-      const a = A[i], l = B[i] / 235, t = B[i + n], ti = B[i + 2 * n] / 200, k = KA[a];
+      const a = A[i], am = y + 2 < H ? (a + A[i + 2] + A[i + 2 * W] + A[i + 2 * W + 2]) / 4 : a, l = B[i] / 235, t = B[i + n], ti = B[i + 2 * n] / 200, k = KA[a];
       // il limite della neve non e' una riga: scende in ombra e nelle conche, sale al sole e sul ripido
-      let ne = (600 + (a + (.42 - l) * 16 + (ti - .95) * 22 + (i * 7919 % 101) / 101) * 12 - q) / 150 + .5; ne = ne < 0 ? 0 : ne > 1 ? 1 : ne;
+      let ne = (600 + (am + (.42 - l) * 16 + (ti - .95) * 16) * 12 - q) / 190 + .5; ne = ne < 0 ? 0 : ne > 1 ? 1 : ne;
       let s = (ti - .18) * 2; s = ne * (s < 0 ? 0 : s > 1 ? 1 : s);
       let ro = (.75 - ti) * 2; ro = ro < 0 ? 0 : ro > 1 ? 1 : ro;
       let r = 104 + 14 * k, v = 106 + 4 * k, b = 80 + 24 * k;
@@ -71,7 +70,7 @@ const Valle = (() => {
       r = (r + (240 - r) * s) * (a0 + l * s0); v = (v + (244 - v) * s) * (a1 + l * s1); b = (b + (251 - b) * s) * (a2 + l * s2);
       if (t > 3) {
         const f = t > 60 ? 1 : t / 60, lu = t < 60 ? .36 : (t - 60) / 188; let ns = (lu - .3) / .32; ns = ns < 0 ? 0 : ns > 1 ? .9 * ne : ns * .9 * ne;
-        const fr = 16 + lu * 88, fv = 30 + lu * 96, fb = 26 + lu * 58;
+        const fr = 16 + lu * 88, fv = 30 + lu * 96, fb = 26 + lu * 58, so = .3 + .75 * l, b0 = a0 + so * s0, b1 = a1 + so * s1, b2 = a2 + so * s2;
         r += ((fr + (226 - fr) * ns) * b0 - r) * f; v += ((fv + (234 - fv) * ns) * b1 - v) * f; b += ((fb + (244 - fb) * ns) * b2 - b) * f;
       }
       const hz = HZ[A[i + n]];
@@ -135,7 +134,7 @@ const Valle = (() => {
   }
   // posizione nel riquadro: l'immagine riempie la scena come object-fit: cover
   function taglio() {
-    const w = box.clientWidth, h = box.clientHeight, k = Math.max(w / W, h / H), px = w < 700 ? .46 : .5;
+    const w = box.clientWidth, h = box.clientHeight, tel = w < 700, k = Math.max(w / W, h / H * (tel ? 1.28 : 1)), px = tel ? .58 : .5;
     return {k, dx: (w - W * k) * px, dy: Math.max(h - H * k, Math.min(0, h - 16 - info.fondo * k))};
   }
   function sistema() {
