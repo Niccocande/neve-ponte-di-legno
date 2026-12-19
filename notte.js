@@ -61,7 +61,7 @@ window.Notte = (() => {
     else if (R.id === "pdl") note.push(neve ? "Vale per prati e tetti, sulle strade meno. In paese non c'è un sensore della neve: è una stima da radar e temperatura." : "Stima dal radar.");
     else note.push("Stima dal radar: il sensore della neve adesso non risponde.");
     if (neve && piove >= .5) note.push(`Caduti anche ${n(piove, 1)} mm di pioggia o acqua-neve.`);
-    const manca = R.L.length - R.L.filter((e) => e.mm != null).length; if (manca > 1) note.push(`Mancano i dati di ${manca} ore su ${R.L.length}.`);
+    const manca = R.L.length - R.L.filter((e) => e.mm != null).length; if (manca > 1 && !R.misurata) note.push(`Mancano i dati di ${manca} ore su ${R.L.length}.`);
     const barre = R.L.map((e) => `<li style="--h:${e.mm ? Math.max(6, e.mm / mx * 100) : 0}%;--c:${COL[e.tipo || "-"]}" title="${due(new Date(e.t - H).getHours())}–${due(new Date(e.t).getHours())}: ${e.mm == null ? "nessun dato" : e.tipo === "-" ? "asciutto" : LAB[e.tipo] + ", " + n(e.mm, 1) + " mm"}"><i></i><span>${due(new Date(e.t - H).getHours())}</span></li>`).join("");
     const usati = Object.keys(R.per), leg = usati.map((t) => `<span><i class="sw" style="background:${COL[t]}"></i>${maiusc(LAB[t])}</span>`).join("");
     return `<article class="card nott"><h3>${nome}</h3><div class="corpo">${disegno(R)}<p class="esito"><b>${grande}</b><span>${frase}</span></p></div>
