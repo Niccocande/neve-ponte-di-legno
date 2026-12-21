@@ -1,5 +1,5 @@
 // La valle vista da sopra Temù verso il Tonale. Rilievo, boschi, strade e case sono veri (vedi strumenti/LEGGIMI.md):
-// valle-a2.webp contiene quota, distanza e sagoma; valle-b2.webp luce del sole, alberi, luce del cielo e tenuta della neve; valle.json le case.
+// valle-a3.webp contiene quota, distanza e sagoma; valle-b3.webp luce del sole, alberi, luce del cielo e tenuta della neve; valle.json le case.
 // Qui si colora al momento: neve sopra la sua quota, cielo secondo l'ora, luci del paese, fiocchi o gocce secondo il tipo.
 const Valle = (() => {
   const cv = document.getElementById("valle"), cad = document.getElementById("cadono"), box = document.getElementById("scena");
@@ -10,14 +10,14 @@ const Valle = (() => {
     const c = document.createElement("canvas"); c.width = im.naturalWidth; c.height = im.naturalHeight;
     const x = c.getContext("2d", {willReadFrequently: true}); x.drawImage(im, 0, 0);
     if (doppio) {   // l'ultima fascia tiene due piani a meta' grandezza, affiancati: si riportano a grandezza piena, uno sotto l'altro
-      const w = c.width, h = c.height * .4; c.height = h * 4; x.drawImage(im, 0, 0); x.clearRect(0, 2 * h, w, h);
-      x.drawImage(im, 1, 2 * h, w / 2 - 2, h / 2, 0, 2 * h, w, h); x.drawImage(im, w / 2 + 1, 2 * h, w / 2 - 2, h / 2, 0, 3 * h, w, h);
+      const w = c.width, h = c.height / 3.5; c.height = h * 5; x.drawImage(im, 0, 0); x.clearRect(0, 3 * h, w, h);
+      x.drawImage(im, 1, 3 * h, w / 2 - 2, h / 2, 0, 3 * h, w, h); x.drawImage(im, w / 2 + 1, 3 * h, w / 2 - 2, h / 2, 0, 4 * h, w, h);
     }
     const d = x.getImageData(0, 0, c.width, c.height).data, o = new Uint8Array(d.length / 4);
     for (let i = 0; i < o.length; i++) o[i] = d[i * 4]; return o;
   };
   const pronto = (async () => {
-    const [j, a, b] = await Promise.all([fetch("valle.json").then((r) => r.json()), leggi("valle-a2.webp"), leggi("valle-b2.webp", true)]);
+    const [j, a, b] = await Promise.all([fetch("valle.json").then((r) => r.json()), leggi("valle-a3.webp"), leggi("valle-b3.webp", true)]);
     info = j; W = j.W; H = j.H; cv.width = W; cv.height = H; B = b; A = a;
   })();
   // altezza del sole sull'orizzonte, in gradi
@@ -69,10 +69,10 @@ const Valle = (() => {
     const tono = (v) => TONO[v > 511 ? 1023 : v * 2 | 0];
     for (let y = 0, j = 0; y < H; y++) for (let i = y * W + da, fine = i + w; i < fine; i++, j += 4) {
       const cop = A[i + 2 * n]; if (cop < 8) continue;
-      const a = A[i], am = y + 2 < H ? (a + A[i + 2] + A[i + 2 * W] + A[i + 2 * W + 2]) / 4 : a, l = B[i] / 250, t = B[i + n], va = B[i + 2 * n] / 250, oc = t > 60 ? .86 : va, k = KA[a];
-      const lu0 = l * RA[a], b0 = a0 * oc + lu0 * s0, b1 = a1 * oc + lu0 * s1, b2 = a2 * oc + lu0 * s2, f = t > 60 ? 1 : t / 60, ti = B[i + 3 * n] / 200;
+      const a = A[i], am = y + 2 < H ? (a + A[i + 2] + A[i + 2 * W] + A[i + 2 * W + 2]) / 4 : a, l = B[i] / 250, t = B[i + n], va = B[i + 3 * n] / 250, oc = t > 60 ? .86 : va, k = KA[a];
+      const lu0 = l * RA[a], b0 = a0 * oc + lu0 * s0, b1 = a1 * oc + lu0 * s1, b2 = a2 * oc + lu0 * s2, f = t > 60 ? 1 : t / 60, ti = B[i + 2 * n] / 200;
       // il limite della neve non e' una riga: scende in ombra e nelle conche, sale al sole
-      let ne = (600 + (am + (.45 - l) * 14 + (ti - .95) * 16) * 12 - q) / 200 + .5; ne = ne < 0 ? 0 : ne > 1 ? 1 : ne;
+      let ne = (600 + (am + (B[i + 4 * n] / 250 - .45) * 34) * 12 - q) / 13 + .5; ne = ne < 0 ? 0 : ne > 1 ? 1 : ne;
       let r = 0, v = 0, b = 0;
       if (f < 1) {
         let s = (ti - .18) * 2.2; s = ne * (s < 0 ? 0 : s > 1 ? 1 : s);
@@ -109,8 +109,8 @@ const Valle = (() => {
   let ciuffi = null;
   function ciuffo(seme) {
     const c = document.createElement("canvas"); c.width = 420; c.height = 170; const x = c.getContext("2d"); let s = seme * 9301 + 7; const caso = () => (s = (s * 9301 + 49297) % 233280) / 233280;
-    const palla = (px, py, r, f) => { const g = x.createRadialGradient(px, py, 0, px, py, r); g.addColorStop(0, "rgba(255,255,255," + f + ")"); g.addColorStop(.72, "rgba(255,255,255," + f * .86 + ")"); g.addColorStop(1, "rgba(255,255,255,0)"); x.fillStyle = g; x.fillRect(px - r, py - r, 2 * r, 2 * r); };
-    for (let i = 0; i < 70; i++) { const u = caso(), m = Math.sin(Math.PI * (.05 + u * .9)) * (.72 + .28 * Math.sin(u * 7 + seme * 2)), r = 7 + 26 * m * (.45 + caso() * .6); palla(30 + u * 360, 132 - r * .7 - caso() * 62 * m, r, .5); }
+    const palla = (px, py, r, f) => { const g = x.createRadialGradient(px, py, 0, px, py, r); g.addColorStop(0, "rgba(255,255,255," + f + ")"); g.addColorStop(.93, "rgba(255,255,255," + f + ")"); g.addColorStop(1, "rgba(255,255,255,0)"); x.fillStyle = g; x.fillRect(px - r, py - r, 2 * r, 2 * r); };
+    for (let i = 0; i < 70; i++) { const u = caso(), m = Math.sin(Math.PI * (.05 + u * .9)) * (.72 + .28 * Math.sin(u * 7 + seme * 2)), r = 7 + 26 * m * (.45 + caso() * .6); palla(30 + u * 360, 132 - r * .7 - caso() * 62 * m, r, 1); }
     // la base si sfuma nell'aria
     x.globalCompositeOperation = "destination-in"; const g = x.createLinearGradient(0, 95, 0, 138); g.addColorStop(0, "#000"); g.addColorStop(1, "transparent"); x.fillStyle = g; x.fillRect(0, 0, 420, 170);
     return c;

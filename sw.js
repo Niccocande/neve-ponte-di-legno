@@ -1,7 +1,7 @@
 // Tiene in memoria la pagina e l'ultima analisi, così l'app si apre anche senza rete.
 // Radar, stazioni e webcam (altri siti) passano sempre dalla rete.
-const CACHE = "neve-pdl-v17";
-const BASE = ["./", "./index.html", "./manifest.webmanifest", "./stile.css", "./app.js", "./valle.js", "./verifica.js", "./notte.js", "./conferma.js", "./fresche.js", "./valle.json", "./valle-a2.webp", "./valle-b2.webp", "./icona.svg", "./icona-192.png"];
+const CACHE = "neve-pdl-v18";
+const BASE = ["./", "./index.html", "./manifest.webmanifest", "./stile.css", "./app.js", "./valle.js", "./verifica.js", "./notte.js", "./conferma.js", "./fresche.js", "./valle.json", "./valle-a3.webp", "./valle-b3.webp", "./icona.svg", "./icona-192.png"];
 // dati orari: bundle.json (analisi) e verifica.json (voti), qui o sul ramo dei dati
 const DATI = /\/(bundle|verifica)\.json$/;
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(BASE))); self.skipWaiting(); });
