@@ -238,34 +238,40 @@ $("oreGriglia").addEventListener("keydown", (e) => { const d = {ArrowRight: 1, A
 $("quota").addEventListener("click", (e) => { const r = $("quota").getBoundingClientRect(); scegliOra(Math.min(future(luogo).length - 1, Math.floor((e.clientX - r.left) / r.width * future(luogo).length))); });
 function scegliOra(i) { oraScelta = i; [...$("oreGriglia").children].forEach((b, k) => b.setAttribute("aria-pressed", k === i)); const F = future(luogo); dettaglio(F, POSTI[luogo].quota); disegnaQuota(F, POSTI[luogo].quota); }
 
-function fasi() {
-  const base = analisi();
-  const R = D.pdl_rapido.slice().sort((a, b) => a.ordine - b.ordine).filter((r) => {
-    if (/adesso/i.test(r.fase)) return false; const m = r.fase.match(/^(\d\d)[–-](\d\d)$/); if (!m) return true;
-    const f = new Date(base); f.setHours(+m[2], 0, 0, 0); if (f < base) f.setDate(f.getDate() + 1); return f > Date.now();
-  });
-  $("fasi").innerHTML = R.map((r) => { const t = tipoDi(r.tipo), secco = t === "-";
-    return `<li><span class="q">${esc(r.fase.replace(/^(\d\d)[–-](\d\d)$/, "$1–$2"))}</span>${wi(secco ? "poco" : tempo("pdl", t, 1, 0).ic)}<p><b>${esc(maiusc(secco ? "asciutto" : LAB[t]))}</b>, ${esc(r.neve)}<small>${secco ? "" : "acqua " + esc(r.acqua) + ", "}quota neve ${esc(r.quota_neve)}</small></p><span class="fid ${esc(r.fiducia)}">fiducia ${esc(r.fiducia)}</span></li>`; }).join("").replace(/<small>quota neve —<\/small>/g, "");
-}
-
 // ---------- giorni
 function tipoGiorno(g) {
   const q = POSTI[g.id].quota, r = g.id === "pdl" && D.pdl_rapido.find((x) => x.fase.toLowerCase() === g.giorno.toLowerCase());
-  if ((g.prec_mediana_mm || 0) < 1) { const c = CIELO[g.id] && CIELO[g.id].g[g.data]; return c === 0 ? ["sereno", "Sereno", "-"] : c === 1 || c === 2 ? ["poco", "Poco nuvoloso", "-"] : c === 45 || c === 48 ? ["nebbia", "Nebbia", "-"] : c == null ? ["poco", "Asciutto", "-"] : [c === 3 ? "coperto" : "nuvoloso", c === 3 ? "Coperto" : "Nuvoloso", "-"]; }
-  let t = r ? tipoDi(r.tipo) : "-"; if (t === "-") { const qn = (g.zero_termico_mediana_m ?? 1500) - 250; t = q >= qn + 150 ? "neve" : q >= qn - 50 ? "neve bagnata" : q >= qn - 250 ? "mista" : "pioggia"; }
-  return [tempo(g.id, t, g.prec_mediana_mm, 0).ic, maiusc(LAB[t]), t];
+  const O = oreGiorno(g.id, g.data), per = {}; if (O.length > 12) O.forEach((f) => { if (f.tipo !== "-") per[f.tipo] = (per[f.tipo] || 0) + f.prec_mm; });
+  if (acquaGiorno(g) < 1) { const c = CIELO[g.id] && CIELO[g.id].g[g.data]; return c === 0 ? ["sereno", "Sereno", "-"] : c === 1 || c === 2 ? ["poco", "Poco nuvoloso", "-"] : c === 45 || c === 48 ? ["nebbia", "Nebbia", "-"] : c == null ? ["poco", "Asciutto", "-"] : [c === 3 ? "coperto" : "nuvoloso", c === 3 ? "Coperto" : "Nuvoloso", "-"]; }
+  let t = Object.keys(per).sort((a, b) => per[b] - per[a])[0] || (r ? tipoDi(r.tipo) : "-"); if (t === "-") { const qn = (g.zero_termico_mediana_m ?? 1500) - 250; t = q >= qn + 150 ? "neve" : q >= qn - 50 ? "neve bagnata" : q >= qn - 250 ? "mista" : "pioggia"; }
+  return [tempo(g.id, t, acquaGiorno(g), 0).ic, maiusc(LAB[t]), t];
+}
+// tutte le ore di un giorno: per le prossime 12 vale la previsione corretta con le misure, poi quella dei soli modelli
+function oreGiorno(id, data) {
+  const M = new Map(), quando = (h) => ({...h, tipo: tipoDi(h.tipo), t: new Date(h.ts) - 36e5});
+  (D.ore_giorni || []).filter((h) => h.id === id && new Date(h.ts) > Date.now() + 6e4).map(quando).forEach((f) => M.set(f.t, f)); future(id).forEach((f) => M.set(f.t, f));
+  return [...M.values()].filter((f) => dataIso(new Date(f.t)) === data).sort((a, b) => a.t - b.t);
+}
+// il riassunto del giorno non deve contraddire le sue ore: se dicono più acqua dello scenario centrale, valgono loro
+const acquaGiorno = (g) => { const O = oreGiorno(g.id, g.data); return Math.max(g.prec_mediana_mm || 0, O.length > 12 ? O.reduce((a, f) => a + (f.prec_mm || 0), 0) : 0); };
+function strisciaGiorno(g) {
+  const F = oreGiorno(g.id, g.data); if (F.length < 2) return "";
+  const mx = Math.max(2, ...F.map((f) => f.prec_mm || 0)), q = POSTI[g.id].quota;
+  return `<div class="strip" tabindex="0" role="region" aria-label="${esc(g.giorno)}, ora per ora"><ol class="ore fisse${F.some((f) => f.prec_mm >= .1) ? "" : " secche"}" style="--n:${F.length}">` + F.map((f) => { const w = tempo(g.id, f.tipo, f.prec_mm, f.t + 18e5), h = String(new Date(f.t).getHours()).padStart(2, "0"), z = f.quota_neve_m;
+    return `<li class="ora"><span class="h">${h}</span>${wi(w.ic, w.txt)}<span class="t">${n(f.T, 0)}°</span><span class="b" style="--c:${COL[f.tipo]}">${f.prec_mm >= .1 ? `<span>${n(f.prec_mm, 1)}</span><i style="height:${Math.max(3, f.prec_mm / mx * 34)}px"></i>` : ""}</span><span class="qn${z != null && z <= q ? " sotto" : ""}">${z == null ? "—" : tondo(z, 50)}</span></li>`; }).join("") + '</ol></div><p class="small muted">' + (F.some((f) => f.prec_mm >= .1) ? "Colonne: millimetri d'acqua in un'ora. " : "") + 'Ultima riga: quota neve in metri, in blu quando è più bassa ' + (g.id === "pdl" ? "del paese" : "del passo") + ".</p>";
 }
 function giorni() {
-  const oggi = dataIso(new Date()), G = D.giorni.filter((g) => g.id === luogo && g.data >= oggi), aperti = new Set([...document.querySelectorAll(".giorno[open]")].map((x) => x.dataset.g));
+  const oggi = dataIso(new Date()), G = D.giorni.filter((g) => g.id === luogo && g.data >= oggi), aperti = new Set([...document.querySelectorAll(".giorno[open]")].map((x) => x.dataset.g)), scorse = Object.fromEntries([...document.querySelectorAll(".giorno[open]")].map((x) => [x.dataset.g, x.querySelector(".strip")?.scrollLeft || 0]));
   const lo = Math.min(...G.map((g) => g.tmin_mediana)), hi = Math.max(...G.map((g) => g.tmax_mediana));
   $("listaGiorni").innerHTML = G.map((g) => {
-    const [ic, txt] = tipoGiorno(g), a = Math.round(g.neve_p10_cm), b = Math.round(g.neve_p90_cm), mm = g.prec_mediana_mm;
+    const [ic, txt] = tipoGiorno(g), a = Math.round(g.neve_p10_cm), b = Math.round(g.neve_p90_cm), mm = acquaGiorno(g);
     const fini = D.alta_risoluzione.filter((r) => r.id === luogo && r.data === g.data && /^ICON-(CH1|CH2|2I|D2)$|^AROME/.test(r.modello)).map((r) => r.neve_cm).filter((v) => v != null);
     const num = g.data.slice(8).replace(/^0/, ""), c = D.commento.find((x) => /sabato|domenica|giorno/.test(x.sezione) && new RegExp("\\b" + num + "\\b").test(x.titolo));
     return `<details class="giorno" data-g="${g.data}"${aperti.has(g.data) ? " open" : ""}><summary><span class="g">${g.data === oggi ? "oggi" : esc(g.giorno)}</span>${wi(ic)}<span class="cosa">${esc(txt)}<small>${mm >= 1 ? "acqua " + n(mm) + " mm" : ""}</small></span><span class="cm${b < 1 ? " zero" : ""}">${b < 1 ? "0 cm" : a === b ? b + " cm" : a + "–" + b + " cm"}</span>
       <span class="tt" style="--a:${(g.tmin_mediana - lo) / (hi - lo || 1) * 100}%;--b:${(hi - g.tmax_mediana) / (hi - lo || 1) * 100}%"><span>${n(g.tmin_mediana)}°</span><i></i><span>${n(g.tmax_mediana)}°</span></span>${GIU}</summary>
-      <div class="piu">${c ? `<p>${esc(c.testo)}</p>` : ""}<dl class="mis"><div><dt>acqua, caso bagnato</dt><dd>${n(g.prec_p90_mm)} mm</dd></div><div><dt>almeno 5 cm di neve</dt><dd>${n(g.prob_neve_5cm_pct)}%</dd></div><div><dt>zero termico</dt><dd>${g.zero_termico_mediana_m ? n(g.zero_termico_mediana_m) + " m" : "—"}</dd></div><div><dt>neve, modelli a 1–2 km</dt><dd>${fini.length ? (Math.round(Math.min(...fini)) === Math.round(Math.max(...fini)) ? n(Math.max(...fini)) : n(Math.min(...fini)) + "–" + n(Math.max(...fini))) + " cm" : "—"}</dd></div></dl></div></details>`;
+      <div class="piu">${strisciaGiorno(g)}${c ? `<p>${esc(c.testo)}</p>` : ""}<dl class="mis"><div><dt>acqua, caso bagnato</dt><dd>${n(g.prec_p90_mm)} mm</dd></div><div><dt>almeno 5 cm di neve</dt><dd>${n(g.prob_neve_5cm_pct)}%</dd></div><div><dt>zero termico</dt><dd>${g.zero_termico_mediana_m ? n(g.zero_termico_mediana_m) + " m" : "—"}</dd></div><div><dt>neve, modelli a 1–2 km</dt><dd>${fini.length ? (Math.round(Math.min(...fini)) === Math.round(Math.max(...fini)) ? n(Math.max(...fini)) : n(Math.min(...fini)) + "–" + n(Math.max(...fini))) + " cm" : "—"}</dd></div></dl></div></details>`;
   }).join("");
+  Object.entries(scorse).forEach(([g, x]) => { const s = x && document.querySelector(`.giorno[data-g="${g}"] .strip`); if (s) s.scrollLeft = x; });
   const ult = D.cumulata.length ? new Date(D.cumulata[D.cumulata.length - 1].ts) : null;
   $("cumTitolo").textContent = "Neve fresca in arrivo" + (ult ? " fino a " + ult.toLocaleDateString("it-IT", {weekday: "long", day: "numeric"}) : "");
   $("totali").innerHTML = D.sintesi_7gg.map((t) => `<div class="tot"><span>${esc(POSTI[t.id].corto)}<br><span class="small muted">scenario centrale ${n(t.neve_7gg_mediana_cm)} cm</span></span><b>${n(t.neve_7gg_p10_cm)}–${n(t.neve_7gg_p90_cm)} cm</b></div>`).join("");
@@ -330,7 +336,7 @@ document.querySelectorAll("details[data-disegna]").forEach((d) => d.addEventList
 document.querySelectorAll("[data-luogo]").forEach((s) => { s.innerHTML = Object.entries(POSTI).map(([id, p]) => `<button data-s="${id}" aria-pressed="${id === luogo}">${p.corto}</button>`).join(""); s.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) scegli(b.dataset.s); }); });
 function scegli(id) { luogo = id; ricorda("luogo", id); document.querySelectorAll("[data-luogo] button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.s === id)); if (D) { ore(); giorni(); esperti(); } if (window.Verifica) window.Verifica.disegna(); }
 
-function tutto() { if (!D) return; testata(); luoghi(); ore(); fasi(); giorni(); commento(); esperti(); pinLocalita(); }
+function tutto() { if (!D) return; testata(); luoghi(); ore(); giorni(); commento(); esperti(); pinLocalita(); }
 
 // ---------- dati orari dell'analisi
 async function caricaBundle() {
@@ -376,10 +382,10 @@ function setPlay(v) { gioca = v; $("play").innerHTML = v ? PAUSA : PLAY; $("play
 setPlay(!calmo()); $("play").addEventListener("click", () => setPlay(!gioca));
 $("slider").addEventListener("input", (e) => { setPlay(false); mostra(+e.target.value); });
 $("zoomseg").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b || !mappa) return; $("zoomseg").querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", x === b)); calmo() ? mappa.setView(...VISTE[b.dataset.z]) : mappa.flyTo(...VISTE[b.dataset.z], {duration: .8}); });
-const pin = (la, lo, testo, cls, nome, popup) => { const m = L.marker([la, lo], {icon: L.divIcon({className: "pin " + cls, html: testo, iconSize: null}), title: nome, alt: nome}).bindPopup(popup); m.on("add", () => m.getElement().setAttribute("aria-label", nome + ", " + testo)); return m; };
+const pin = (la, lo, testo, cls, nome, popup) => { const m = L.marker([la, lo], {icon: L.divIcon({className: "pin " + cls, html: testo, iconSize: null}), title: nome, alt: nome}).bindPopup(popup); m.on("add", () => m.getElement().setAttribute("aria-label", nome + ", " + testo.replace(/<[^>]+>/g, ""))); m.on("popupopen popupclose", (e) => m.getElement()?.classList.toggle("aperto", e.type === "popupopen")); return m; };
 function pinLocalita() {
   if (!mappa || !D) return; pinLoc.clearLayers();
-  Object.entries(POSTI).forEach(([id, p]) => { const s = adessoDi(id); if (!s) return; pinLoc.addLayer(pin(p.la, p.lo, esc((innerWidth < 600 && id === "pdl" ? "P. di Legno" : p.corto)) + " " + n(s.T, 0) + "°", "loc " + id, p.nome, `<b>${esc(p.nome)}</b><br>${n(p.quota)} m, ${esc(s.testo.toLowerCase())}<br>${n(s.T, 1)} °C${s.stimata ? " (stimata)" : ", ore " + esc(s.quando)}`)); });
+  Object.entries(POSTI).forEach(([id, p]) => { const s = adessoDi(id); if (!s) return; pinLoc.addLayer(pin(p.la, p.lo, `<i></i><span>${esc(p.corto)} ${n(s.T, 0)}°</span>`, "loc " + id, p.nome, `<b>${esc(p.nome)}</b><br>${n(p.quota)} m, ${esc(s.testo.toLowerCase())}<br>${n(s.T, 1)} °C${s.stimata ? " (stimata)" : ", ore " + esc(s.quando)}`)); });
 }
 function pinStazioni() {
   if (!mappa) return; pinStaz.clearLayers();

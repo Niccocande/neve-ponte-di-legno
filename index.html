@@ -73,34 +73,21 @@
   </div></div>
 </header>
 <nav aria-label="Sezioni"><div class="wrap">
-  <a href="#adesso">Adesso</a><a href="#notte">Stanotte</a><a href="#ore">Ore</a><a href="#giorni">7 giorni</a><a href="#radar">Radar</a><a href="#neve">Neve a terra</a><a href="#commento">Commento</a><a href="#verifica">Verifica</a><a href="#esperti">Per esperti</a>
+  <a href="#ore">Ore</a><a href="#giorni">Giorni</a><a href="#radar">Radar</a><a href="#notte">Neve caduta</a><a href="#neve">Neve a terra</a><a href="#adesso">Adesso</a><a href="#commento">Commento</a><a href="#verifica">Verifica</a><a href="#esperti">Per esperti</a><a href="#conferma">Conferma</a>
 </div></nav>
 
 <main class="wrap">
   <p class="didascalia">Montagne, boschi, strade e case sono al loro posto vero. Muovi la barra per vedere le prossime ore; passa il dito o il mouse sulla montagna per leggere quota, temperatura e cosa cade lì. La neve disegnata è una stima.</p>
-  <section id="adesso">
-    <h2>Adesso</h2>
-    <p class="lead" id="sintesi"></p>
-    <div class="luoghi" id="luoghi"><p class="vuoto">In attesa dei dati…</p></div>
-  </section>
-
-  <section id="notte">
-    <div class="testa"><div><h2 id="nTitolo">Stanotte</h2><p class="lead" id="nLead"></p></div>
-      <div class="sonno"><label>A letto <select id="nLetto"></select></label><label>Sveglia <select id="nSveglia"></select></label></div></div>
-    <div class="luoghi" id="nSchede"><p class="vuoto">In attesa dei dati…</p></div>
-  </section>
-
   <section id="ore">
     <div class="testa"><div><h2>Ora per ora</h2><p class="lead" id="oreLead"></p></div><div class="seg" data-luogo role="group" aria-label="Località per le ore"></div></div>
     <div class="card">
       <div class="strip" id="strip"><div class="dentro" id="oreDentro"><div class="ore" id="oreGriglia"></div><svg id="quota" role="img"></svg></div></div>
       <div class="dett" id="oraDett" aria-live="polite"></div>
     </div>
-    <div class="card" style="margin-top:16px"><h3>Ponte di Legno, cosa aspettarsi</h3><ol class="fasi" id="fasi"></ol></div>
   </section>
 
   <section id="giorni">
-    <div class="testa"><div><h2>Prossimi 7 giorni</h2><p class="lead">Tocca un giorno per i dettagli. I centimetri sono neve fresca: l'intervallo in cui cadono 8 scenari su 10.</p></div><div class="seg" data-luogo role="group" aria-label="Località per i giorni"></div></div>
+    <div class="testa"><div><h2>Prossimi 7 giorni</h2><p class="lead">Tocca un giorno per aprirlo: oggi e i 3 giorni dopo si vedono ora per ora, gli altri in sintesi. I centimetri sono neve fresca: l'intervallo in cui cadono 8 scenari su 10.</p></div><div class="seg" data-luogo role="group" aria-label="Località per i giorni"></div></div>
     <div class="setti"><div class="card" id="listaGiorni"></div>
       <div class="card"><h3 id="cumTitolo">Neve fresca in arrivo</h3><div id="totali"></div>
         <svg id="cum" role="img" aria-label="Neve fresca accumulata nei prossimi giorni"></svg>
@@ -108,16 +95,30 @@
   </section>
 
   <section id="radar">
-    <div class="testa"><div><h2>Radar in diretta</h2><p class="lead">Le ultime 2 ore. I numeri sono le temperature delle stazioni: blu sotto zero, verde sopra. Il radar non distingue pioggia e neve, e tra le montagne vede meno di quello che cade.</p></div>
+    <div class="testa"><div><h2>Radar in diretta</h2><p class="lead">Le ultime 2 ore. I due punti arancioni sono il paese e il passo: passaci sopra o toccali. I numeri sono le temperature delle stazioni: blu sotto zero, verde sopra. Il radar non distingue pioggia e neve, e tra le montagne vede meno di quello che cade.</p></div>
       <div class="seg" id="zoomseg" role="group" aria-label="Area del radar"><button data-z="zona" aria-pressed="true">Zona</button><button data-z="alpi" aria-pressed="false">Alpi</button><button data-z="nord" aria-pressed="false">Nord Italia</button></div></div>
     <div class="mapwrap"><div id="mappa" role="region" aria-label="Mappa radar con le stazioni"></div><div class="targa" id="targa">…<small>carico il radar</small></div><button class="sblocca" id="sblocca" hidden>Tocca per muovere la mappa</button></div>
     <div class="radarbar"><button class="tondo" id="play" aria-label="Metti in pausa"></button><input type="range" id="slider" min="0" max="0" value="0" aria-label="Ora del radar"><span class="scala"><span>debole</span><i></i><span>forte</span></span></div>
+  </section>
+
+  <section id="notte">
+    <div class="testa"><div><h2>Neve caduta</h2><p class="lead" id="nLead"></p></div>
+      <div class="seg" id="nPeriodo" role="group" aria-label="Periodo da guardare"><button data-p="6" aria-label="Ultime 6 ore">6 ore</button><button data-p="12" aria-label="Ultime 12 ore">12 ore</button><button data-p="24" aria-label="Ultime 24 ore">24 ore</button><button data-p="notte">Notte</button><button data-p="scelto">Scegli</button></div></div>
+    <div class="sonno" id="nNotte" hidden><label>A letto <select id="nLetto"></select></label><label>Sveglia <select id="nSveglia"></select></label></div>
+    <div class="sonno" id="nScelto" hidden><label>Dalle <select id="nDa"></select></label><label>alle <select id="nA"></select></label></div>
+    <div class="luoghi" id="nSchede"><p class="vuoto">In attesa dei dati…</p></div>
   </section>
 
   <section id="neve">
     <h2>Neve a terra</h2>
     <p class="lead">Dal basso verso l'alto. In paese non c'è un rilievo ufficiale: il più vicino è Case Pirli, 380 m più su.</p>
     <div class="card"><ul class="manto" id="manto"><li>Carico i rilievi…</li></ul></div>
+  </section>
+
+  <section id="adesso">
+    <h2>Adesso</h2>
+    <p class="lead" id="sintesi"></p>
+    <div class="luoghi" id="luoghi"><p class="vuoto">In attesa dei dati…</p></div>
   </section>
 
   <section id="commento">
@@ -136,7 +137,7 @@
         <p id="verConta" aria-live="polite"></p><div class="avanza"><i id="verAvanza"></i></div>
         <div class="scorre" tabindex="0" role="region" aria-label="Confronto dal vivo"><table id="verTabVivo" hidden></table></div><p class="small muted" id="verNotaVivo"></p>
         <div id="verGrafBox" hidden><h3>Temperatura al Tonale, prevista 6 ore prima</h3><svg id="verGraf" height="220" role="img" aria-label="Temperatura misurata al Tonale e prevista da questo sito e da Yr"></svg><div class="legend"><span><i class="sw" style="background:var(--ink)"></i>Misurata</span><span><i class="sw" style="background:var(--accent)"></i>Questo sito</span><span><i class="sw" style="background:var(--neve)"></i>Yr</span></div></div></div>
-      <div class="card" id="verNeveBox"><h3>Neve fresca al Tonale in 24 ore</h3><div class="scorre" tabindex="0" role="region" aria-label="Neve fresca prevista e misurata"><table id="verTabNeve"></table></div><p class="small muted">Previsione della sera prima. La misura è il rilievo a mano delle 8 del mattino dopo. Fra parentesi, un intervallo indicativo ricavato dagli scenari. Per tutti 1 mm d'acqua vale 1 cm di neve.</p></div>
+      <div class="card" id="verNeveBox"><h3>Neve fresca al Tonale in 24 ore</h3><div class="scorre" tabindex="0" role="region" aria-label="Neve fresca prevista e misurata"><table id="verTabNeve"></table></div><p class="small muted">Previsione della sera prima. La misura è il rilievo a mano delle 8 del mattino dopo. Fra parentesi, un intervallo indicativo ricavato dagli scenari. Per tutti vale lo stesso rapporto fra acqua e neve: 1 cm per mm fino al 20 dicembre 2026, poi 1,3.</p></div>
       <p class="small muted">3B Meteo non è nel confronto automatico: vende i suoi dati e non ho trovato un permesso per raccoglierli. Puoi <a href="https://www.3bmeteo.com/meteo/ponte+di+legno" target="_blank" rel="noopener">aprire la sua previsione</a> e confrontarla a occhio.</p>
     </div>
   </section>
@@ -150,16 +151,25 @@
         <li><b>Quota neve</b>: l'altezza sopra cui cade neve, circa 250 m sotto lo zero termico.</li>
         <li><b>Zero termico</b>: l'altezza a cui l'aria libera è a 0 °C. Si prende il valore centrale di sei modelli: i quattro ICON, AROME ed ECMWF. Per "adesso", mentre precipita, si fa la media con quello misurato fra le stazioni del paese e del Tonale.</li>
         <li><b>Bulbo umido</b>: la temperatura dell'aria quando la pioggia o la neve la raffredda evaporando. Vicino a 0 °C o sotto, i fiocchi arrivano a terra.</li>
-        <li><b>mm</b>: litri d'acqua al metro quadro. Da 1 mm viene circa 1 cm di neve fresca, meno se è bagnata.</li>
+        <li><b>mm</b>: litri d'acqua al metro quadro. Con aria fredda da 1 mm viene circa 1,3 cm di neve fresca; vicino allo zero molto meno, perché si bagna e si schiaccia.</li>
         <li><b>Scenari</b>: 122 simulazioni con partenze un po' diverse (ECMWF 51, ICON 40, GFS 31).</li></ul></div>
       <div><h3>Fonti e calcolo</h3><ul class="note">
         <li>Stazioni: Centro Meteo Lombardo, Meteotrentino. Neve a terra: Meteotrentino, ARPA Lombardia.</li>
         <li>Radar: RainViewer. Webcam: Panomax, comprensorio Pontedilegno-Tonale. Mappa: OpenStreetMap, OpenTopoMap.</li>
         <li>Modelli, via Open-Meteo: ICON-CH1 e CH2, ICON-2I, ICON-D2, AROME; ECMWF, ARPEGE, ICON-EU, UKMO, GFS. Anche le nuvole delle icone vengono da Open-Meteo.</li>
         <li>Verifica: previsioni di MET Norway (Yr, CC BY 4.0), ECMWF e GFS via Open-Meteo.</li>
-        <li>Prossime ore: per la temperatura la media di ICON-2I e AROME, i più precisi nella prova sul passato; per pioggia e neve il valore centrale dei modelli. La temperatura è corretta con l'ultima misura se la stazione funziona.</li>
+        <li>Prossime ore: per la temperatura la media di ICON-2I e AROME, i più precisi nella prova sul passato; per pioggia e neve il valore centrale dei modelli. La temperatura è corretta con l'ultima misura se la stazione funziona. Per i giorni dopo, quando AROME finisce, la media è di ICON-2I, ICON-CH2 e ICON-EU, senza correzione.</li>
+        <li>Centimetri: dall'acqua e dallo spessore d'aria sopra lo zero, con i rapporti misurati quest'autunno dalle stazioni ARPA della zona.</li>
         <li>Tipo di precipitazione: il più caldo tra bulbo umido a terra e spessore d'aria sopra lo zero.</li>
         <li>Disegno della valle: rilievo di Regione Lombardia (CC BY 4.0) e Provincia autonoma di Trento (CC BY 2.5) tramite <a href="https://mapterhorn.com/attribution">Mapterhorn</a>; case, boschi e strade © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> (ODbL) tramite OpenFreeMap e © OpenMapTiles. Altezza e colore delle case, singoli alberi e lampioni sono indicativi.</li></ul></div></div></details>
+  </section>
+
+  <section id="conferma">
+    <h2>Cosa vedi fuori?</h2>
+    <p class="lead">Se sei sul posto, dillo qui: vale come misura vera nella Verifica, più della webcam.</p>
+    <div class="luoghi" id="confLuoghi"></div>
+    <p class="small muted" id="confNota">Il tasto apre GitHub con la conferma già scritta: lì premi il tasto verde per inviarla (serve l'account GitHub di chi gestisce il sito, le altre non contano). È pubblica e viene letta all'analisi successiva.</p>
+    <p class="small" id="confUltima" role="status"></p>
   </section>
 </main>
 <footer class="wrap"><p>Analisi e commento ogni ora. Radar, stazioni Meteotrentino e webcam si aggiornano da soli finché la pagina è aperta. Progetto personale: per allerte e sicurezza in montagna valgono i bollettini ufficiali.</p><button class="btn" id="installa" hidden>Installa come app</button></footer>
@@ -169,6 +179,7 @@
 <script src="app.js"></script>
 <script src="verifica.js"></script>
 <script src="notte.js"></script>
+<script src="conferma.js"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="" onload="avviaMappa()"></script>
 </body>
 </html>

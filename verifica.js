@@ -10,7 +10,7 @@ window.Verifica = (() => {
   async function carica() {
     const giu = async (u) => { try { const r = await fetch(u + "?t=" + Math.floor(Date.now() / 6e4), {cache: "no-store"}); return r.ok ? await r.json() : null; } catch (e) { return null; } };
     const T = (await Promise.all(URLS.map(giu))).filter((x) => x && x.aggiornato).sort((a, b) => Date.parse(b.aggiornato) - Date.parse(a.aggiornato));
-    if (T.length) V = T[0]; disegna(); if (window.Notte) { Notte.disegna(); if (D) scena(); } return T.length > 0;
+    if (T.length) V = T[0]; disegna(); if (window.Notte) { Notte.disegna(); if (D) scena(); } if (window.Conferma) Conferma.disegna(); return T.length > 0;
   }
   // somma i voti di tutti i giorni per una località e un anticipo
   function somma(id, h) {
@@ -46,7 +46,7 @@ window.Verifica = (() => {
     $("verAvanza").style.setProperty("--w", Math.min(100, ore / ORE_MINIME * 100) + "%"); $("verAvanza").parentNode.hidden = ore >= ORE_MINIME;
     const R = Object.entries(S).map(([f, v]) => ({f, T: v.nT ? v.sT / v.nT : null, presa: perc(v.presa || 0, (v.presa || 0) + (v.persa || 0)), falsi: perc(v.falsa || 0, (v.presa || 0) + (v.falsa || 0)), tipo: f === "fermo" ? null : perc(v.okTipo || 0, v.nTipo || 0)})).sort((a, b) => (a.T ?? 99) - (b.T ?? 99));
     $("verTabVivo").hidden = !ore; if (ore) $("verTabVivo").innerHTML = tabella(R, true);
-    $("verNotaVivo").textContent = luogo === "pdl" ? "In paese la temperatura si confronta solo quando la stazione trasmette; se piove o nevica lo dicono la webcam, guardata da Claude, e il radar." : "Temperatura e acqua dalla stazione Meteotrentino del passo; il tipo di precipitazione dalla webcam, guardata da Claude.";
+    $("verNotaVivo").textContent = luogo === "pdl" ? "In paese la temperatura si confronta solo quando la stazione trasmette; se piove o nevica lo dicono le conferme date in fondo alla pagina, poi la webcam, guardata da Claude, e il radar." : "Temperatura e acqua dalla stazione Meteotrentino del passo; il tipo di precipitazione dalle conferme date in fondo alla pagina e dalla webcam, guardata da Claude.";
   }
 
   // al Tonale: temperatura misurata e prevista 6 ore prima
@@ -74,5 +74,5 @@ window.Verifica = (() => {
   }
   $("verAnticipo").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b && V) { anticipo = b.dataset.h; vivo(); } });
   carica(); setInterval(carica, 6e5);
-  return {carica, disegna: () => V && disegna(), diario: () => V && V.diario};
+  return {carica, disegna: () => V && disegna(), diario: () => V && V.diario, neve: () => V && V.neve, conferme: () => V && V.conferme};
 })();
