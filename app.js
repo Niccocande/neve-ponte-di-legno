@@ -82,9 +82,10 @@ function adessoDi(id) {
   const a = D.adesso.find((x) => x.id === id); if (!a) return null;
   const s = {id, ...POSTI[id], tipo: tipoDi(a.tipo), I: a.intensita_mm_h || 0, T: a.T, Tw: a.Tw, UR: a.UR, oggi: a.prec_oggi_mm, quando: a.ora_obs, live: false, stimata: false, pausa: false, neve1h: a.neve_1h_cm};
   const [h, m] = String(a.ora_obs || "").split(":").map(Number), oss = analisi(); oss.setHours(h || 0, m || 0, 0, 0); if (oss - analisi() > 36e5) oss.setDate(oss.getDate() - 1);
+  s.istante = +oss;
   const v = LIVE.T0360; if (id === "tonale" && v && v.neve1h != null) s.neve1h = v.neve1h;
   if (id === "tonale" && v && isFinite(v.T) && v.t > oss) {
-    Object.assign(s, {T: v.T, UR: v.UR, Tw: v.UR != null ? bulbo(v.T, v.UR) : null, oggi: v.oggi, p1h: v.p1h, quando: ora(v.t), live: true});
+    Object.assign(s, {T: v.T, UR: v.UR, Tw: v.UR != null ? bulbo(v.T, v.UR) : null, oggi: v.oggi, p1h: v.p1h, quando: ora(v.t), istante: +v.t, live: true});
     s.I = Math.max(s.I, v.p1h || 0);
     if (s.tipo === "-" && v.p1h >= .2) s.tipo = v.T <= .5 ? "neve" : v.T <= 2 ? "mista" : "pioggia";
     if (s.tipo !== "-" && v.p1h < .1) s.pausa = true;
@@ -119,7 +120,7 @@ function chip() {
   if (!D) return; const a = analisi(), m = Math.max(0, Math.round((Date.now() - a) / 6e4));
   const fa = m < 1 ? "adesso" : m < 60 ? m + " min fa" : m < 1440 ? Math.floor(m / 60) + " h " + (m % 60 ? (m % 60) + " min " : "") + "fa" : "del " + a.toLocaleDateString("it-IT", {day: "numeric", month: "long"});
   const vecchi = /modelli delle (\d\d:\d\d)/.exec(D.stato[0].avvisi || "");   // Open-Meteo fermo: previsioni dalla riserva
-  $("agg").innerHTML = `<span class="dot${m > 80 ? " old" : ""}"></span><span>Analisi delle ${ora(a)}, ${fa}${vecchi ? ", previsioni delle " + vecchi[1] : ""}</span>`;
+  $("agg").innerHTML = `<span class="dot${m > 80 ? " old" : ""}"></span><span>Analisi delle ${ora(a)}, ${fa}${D.fresche ? ", previsioni delle " + ora(new Date(D.fresche.preso)) : vecchi ? ", previsioni delle " + vecchi[1] : ""}</span>`;
 }
 function testata() {
   chip(); const s = adessoDi("pdl"); if (!s) return;
@@ -269,7 +270,7 @@ function giorni() {
     const num = g.data.slice(8).replace(/^0/, ""), c = D.commento.find((x) => /sabato|domenica|giorno/.test(x.sezione) && new RegExp("\\b" + num + "\\b").test(x.titolo));
     return `<details class="giorno" data-g="${g.data}"${aperti.has(g.data) ? " open" : ""}><summary><span class="g">${g.data === oggi ? "oggi" : esc(g.giorno)}</span>${wi(ic)}<span class="cosa">${esc(txt)}<small>${mm >= 1 ? "acqua " + n(mm) + " mm" : ""}</small></span><span class="cm${b < 1 ? " zero" : ""}">${b < 1 ? "0 cm" : a === b ? b + " cm" : a + "–" + b + " cm"}</span>
       <span class="tt" style="--a:${(g.tmin_mediana - lo) / (hi - lo || 1) * 100}%;--b:${(hi - g.tmax_mediana) / (hi - lo || 1) * 100}%"><span>${n(g.tmin_mediana)}°</span><i></i><span>${n(g.tmax_mediana)}°</span></span>${GIU}</summary>
-      <div class="piu">${strisciaGiorno(g)}${c ? `<p>${esc(c.testo)}</p>` : ""}<dl class="mis"><div><dt>acqua, caso bagnato</dt><dd>${n(g.prec_p90_mm)} mm</dd></div><div><dt>almeno 5 cm di neve</dt><dd>${n(g.prob_neve_5cm_pct)}%</dd></div><div><dt>zero termico</dt><dd>${g.zero_termico_mediana_m ? n(g.zero_termico_mediana_m) + " m" : "—"}</dd></div><div><dt>neve, modelli a 1–2 km</dt><dd>${fini.length ? (Math.round(Math.min(...fini)) === Math.round(Math.max(...fini)) ? n(Math.max(...fini)) : n(Math.min(...fini)) + "–" + n(Math.max(...fini))) + " cm" : "—"}</dd></div></dl></div></details>`;
+      <div class="piu">${strisciaGiorno(g)}${c ? `<p>${esc(c.testo)}</p>${D.fresche ? `<p class="small muted">Testo scritto con le previsioni delle ${oraCloud()}: fanno fede le ore qui sopra.</p>` : ""}` : ""}<dl class="mis"><div><dt>acqua, caso bagnato</dt><dd>${n(g.prec_p90_mm)} mm</dd></div><div><dt>almeno 5 cm di neve</dt><dd>${n(g.prob_neve_5cm_pct)}%</dd></div><div><dt>zero termico</dt><dd>${g.zero_termico_mediana_m ? n(g.zero_termico_mediana_m) + " m" : "—"}</dd></div><div><dt>neve, modelli a 1–2 km</dt><dd>${fini.length ? (Math.round(Math.min(...fini)) === Math.round(Math.max(...fini)) ? n(Math.max(...fini)) : n(Math.min(...fini)) + "–" + n(Math.max(...fini))) + " cm" : "—"}</dd></div></dl></div></details>`;
   }).join("");
   Object.entries(scorse).forEach(([g, x]) => { const s = x && document.querySelector(`.giorno[data-g="${g}"] .strip`); if (s) s.scrollLeft = x; });
   const ult = D.cumulata.length ? new Date(D.cumulata[D.cumulata.length - 1].ts) : null;
@@ -296,7 +297,9 @@ function cumulata(sopra) {
 $("cum").addEventListener("pointerleave", () => D && cumulata());
 
 // ---------- commento
+const oraCloud = () => { const d = new Date(D.fresche.cloud); return ora(d) + (dataIso(d) === dataIso(new Date()) ? "" : " di " + d.toLocaleDateString("it-IT", {weekday: "long"})); };
 function commento() {
+  $("commNota").hidden = !D.fresche; if (D.fresche) $("commNota").textContent = `Il commento è stato scritto con le previsioni delle ${oraCloud()}. Le ore e i giorni ora per ora sono più recenti: se non combaciano, fanno fede quelli.`;
   const oggi = new Date(), giorniMostrati = D.giorni.filter((g) => g.id === "pdl" && g.data >= dataIso(oggi)).map((g) => +g.data.slice(8));
   const via = (c) => ["sintesi", "nowcast_pdl", "nowcast_tonale"].includes(c.sezione) || (/sabato|domenica/.test(c.sezione) && giorniMostrati.some((x) => new RegExp("\\b" + x + "\\b").test(c.titolo)));
   $("comm").innerHTML = D.commento.filter((c) => !via(c)).sort((a, b) => a.ordine - b.ordine).map((c) => `<article><h3>${esc(c.titolo)}</h3><p>${esc(c.testo)}</p></article>`).join("");
@@ -343,7 +346,7 @@ async function caricaBundle() {
   try {
     const giu = async (u) => { try { const r = await fetch(u + "?t=" + Math.floor(Date.now() / 6e4), {cache: "no-store"}); return r.ok ? await r.json() : null; } catch (e) { return null; } };
     const trovati = (await Promise.all(DATI_URL.map(giu))).filter((x) => x?.stato?.[0]); if (!trovati.length) throw new Error("nessun dato");
-    const d = trovati.sort((a, b) => Date.parse(b.stato[0].aggiornato) - Date.parse(a.stato[0].aggiornato))[0], nuovo = !D || d.stato[0].aggiornato !== D.stato[0].aggiornato; if (nuovo) { D = d; oraScelta = 0; tutto(); } return nuovo;
+    const d = trovati.sort((a, b) => Date.parse(b.stato[0].aggiornato) - Date.parse(a.stato[0].aggiornato))[0], nuovo = !D || d.stato[0].aggiornato !== D.stato[0].aggiornato; if (nuovo) { D = d; oraScelta = 0; tutto(); } if (window.Fresche) await Fresche.controlla(); return nuovo;
   } catch (e) { if (!D) { $("agg").innerHTML = '<span class="dot old"></span><span>Analisi non raggiungibile</span>'; $("verdetto").textContent = "Dati non raggiungibili"; $("poi").textContent = "Controlla la connessione: riprovo da solo tra poco."; } return null; }
 }
 
@@ -460,7 +463,8 @@ let richiesta = null; addEventListener("beforeinstallprompt", (e) => { e.prevent
 $("installa").addEventListener("click", async () => { if (!richiesta) return; richiesta.prompt(); await richiesta.userChoice; richiesta = null; $("installa").hidden = true; });
 if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("sw.js").catch(() => {});
 
-caricaBundle(); caricaCielo(); caricaStazioni(); caricaNeve();
+caricaBundle(); caricaCielo(); caricaNeve();
+const primeStazioni = caricaStazioni();   // fresche.js le aspetta per correggere la temperatura
 setInterval(() => { chip(); if (D && future("pdl").length !== TACCHE.length) { testata(); ore(); } }, 3e4);
 setInterval(() => { caricaBundle(); caricaRadar(); }, 3e5);
 setInterval(() => { caricaStazioni(); webcam(); if (D && !giro) ore(); }, 6e5);
