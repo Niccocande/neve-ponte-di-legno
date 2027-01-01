@@ -5,7 +5,7 @@ const CALCOLO = (() => {
   const S = {bulbo_umido_neve: .3, bulbo_umido_neve_bagnata: .9, bulbo_umido_mista: 1.6, strato_fusione_neve_m: 200, strato_fusione_neve_bagnata_m: 350, strato_fusione_mista_m: 450,
     intensita_forte_mm_h: 2, bonus_intensita_forte_tw: .3, bonus_intensita_forte_m: 100, quota_neve_sotto_zero_termico_m: 250, peso_zero_misurato: .5, ore_annullamento_correzione: 6, cm_per_mm: [[100, 1.3], [200, .6], [350, .3], [450, .1]]};
   const I2 = "italia_meteo_arpae_icon_2i", AR = "meteofrance_arome_france", ARHD = "meteofrance_arome_france_hd", CH2 = "meteoswiss_icon_ch2", EC = "ecmwf_ifs025";
-  const ORE = ["meteoswiss_icon_ch1", CH2, "icon_d2", I2, ARHD, EC], T_PRIMA = [I2, AR], T_DOPO = [I2, CH2, "icon_eu"], ORE_PREVISIONE = 12;
+  const ORE = ["meteoswiss_icon_ch1", CH2, "icon_d2", I2, ARHD, EC], T_PRIMA = {pdl: [I2, AR], tonale: [I2, CH2]}, T_DOPO = [I2, CH2, "icon_eu"], ORE_PREVISIONE = 12;
   const GIORNI = ["meteoswiss_icon_ch1", CH2, I2, "icon_d2", ARHD, EC, "ecmwf_aifs025_single", "meteofrance_arpege_europe", "icon_eu", "ukmo_global_deterministic_10km", "gfs_global"];
   const LIVELLI = {[ARHD]: [AR, [950, 925, 900, 850, 800, 750, 700, 650, 600, 550, 500]], [EC]: [EC, [925, 850, 700, 600, 500]]};
   const TIPI = ["neve", "neve bagnata", "mista", "pioggia"], H = 3600;
@@ -46,7 +46,7 @@ const CALCOLO = (() => {
   function prossimeOre(luogo, h, livelli, oss, adesso) {
     const v = lettore(h), n = h.time.length, zeri = {};
     ORE.forEach((m) => { const suoi = h["freezing_level_height_" + m] || []; zeri[m] = suoi.some((x) => x != null) || !livelli[m] ? suoi : h.time.map((t) => livelli[m][t] ?? null); });
-    const mod = (x, i) => media(T_PRIMA.map((m) => v(x, m, i))) ?? perc(ORE.map((m) => v(x, m, i)), 50);
+    const mod = (x, i) => media(T_PRIMA[luogo.id].map((m) => v(x, m, i))) ?? perc(ORE.map((m) => v(x, m, i)), 50);
     let i0 = 0; h.time.forEach((t, i) => { if (Math.abs(t - adesso) < Math.abs(h.time[i0] - adesso)) i0 = i; });
     const T0 = mod("temperature_2m", i0), Td0 = mod("dew_point_2m", i0), bT = oss && T0 != null ? oss.T - T0 : 0, bTd = oss && oss.Td != null && Td0 != null ? oss.Td - Td0 : 0, out = [];
     for (let i = i0; i < Math.min(n, i0 + ORE_PREVISIONE + 1); i++) {
@@ -58,10 +58,10 @@ const CALCOLO = (() => {
   }
   // oggi e i 3 giorni dopo, soli modelli; fine = mezzanotte dopo il terzo giorno
   function oreGiorni(luogo, h, adesso, fine) {
-    const v = lettore(h), out = []; let ultima = -1; h.time.forEach((t, i) => { if (T_PRIMA.every((m) => v("temperature_2m", m, i) != null)) ultima = i; });
+    const v = lettore(h), out = []; let ultima = -1; h.time.forEach((t, i) => { if (T_PRIMA[luogo.id].every((m) => v("temperature_2m", m, i) != null)) ultima = i; });
     h.time.forEach((t, i) => {
       if (t <= adesso || t > fine) return;
-      const w = Math.max(0, Math.min(1, (ultima - i + 1) / 6)), val = (x) => { const a = w ? media(T_PRIMA.map((m) => v(x, m, i))) : null, b = media(T_DOPO.map((m) => v(x, m, i))); return a == null ? b : b == null ? a : w * a + (1 - w) * b; };
+      const w = Math.max(0, Math.min(1, (ultima - i + 1) / 6)), val = (x) => { const a = w ? media(T_PRIMA[luogo.id].map((m) => v(x, m, i))) : null, b = media(T_DOPO.map((m) => v(x, m, i))); return a == null ? b : b == null ? a : w * a + (1 - w) * b; };
       const P = ci(GIORNI.map((m) => v("precipitation", m, i))), T = val("temperature_2m"), Td = val("dew_point_2m"); if (T == null || Td == null || !P.length) return;
       out.push(riga(luogo, t, P, perc(P, 10), perc(P, 90), T, Td, perc(GIORNI.map((m) => v("freezing_level_height", m, i)), 50)));
     });
@@ -96,7 +96,7 @@ if (typeof window !== "undefined") window.Fresche = (() => {
   async function scarica() {
     const C = CALCOLO, breve = "past_hours=2&forecast_hours=" + (C.ORE_PREVISIONE + 2), base = "temperature_2m,dew_point_2m,precipitation,freezing_level_height";
     const liv = Object.entries(C.LIVELLI).map(async ([m, [nome, L]]) => { try { return [m, await chiedi(nome, L.map((p) => `temperature_${p}hPa,geopotential_height_${p}hPa`).join(), breve), L, nome]; } catch (e) { return null; } });   // senza, restano gli zero termici degli altri
-    const unisci = (A, B) => [...new Set([...A, ...B])].join(), [ore, giorni, ...Z] = await Promise.all([chiedi(unisci(C.ORE, C.T_PRIMA), base, breve), chiedi(unisci(C.GIORNI, C.T_PRIMA), base, "forecast_days=5"), ...liv]);
+    const unisci = (A, B) => [...new Set([...A, ...Object.values(B).flat()])].join(), [ore, giorni, ...Z] = await Promise.all([chiedi(unisci(C.ORE, C.T_PRIMA), base, breve), chiedi(unisci(C.GIORNI, C.T_PRIMA), base, "forecast_days=5"), ...liv]);
     await Promise.race([primeStazioni, new Promise((f) => setTimeout(f, 2e3))]);   // la temperatura si corregge con la misura più recente
     const adesso = Date.now() / 1000, fine = new Date(); fine.setHours(0, 0, 0, 0); fine.setDate(fine.getDate() + 4); const out = {preso: Date.now(), ore: [], giorni: []};
     LUOGHI.forEach((l, i) => { const zeri = {}; Z.forEach((z) => { if (z) zeri[z[0]] = C.zeroDaLivelli(z[1][i], z[2], z[3]); });
@@ -112,7 +112,7 @@ if (typeof window !== "undefined") window.Fresche = (() => {
     D.adesso = originale.adesso.map((a) => { const l = LUOGHI.find((x) => x.id === a.id), f = R.ore.find((x) => x.id === a.id); let z = f && f.zero_termico_m; if (!l || z == null) return a;
       const mm = a.intensita_mm_h || 0; if (a.zero_misurato_m != null && mm >= .1) z += CALCOLO.S.peso_zero_misurato * (a.zero_misurato_m - z);
       return {...a, zero_termico_m: z, quota_neve_m: Math.round(CALCOLO.quotaNeve(z, mm)), tipo: a.tipo === "-" || mm < .1 ? a.tipo : CALCOLO.tipo(a.Tw ?? f.Tw, mm, z - l.quota)}; });
-    oraScelta = 0; tutto();
+    tutto();
   }
   async function controlla() {
     if (!D || corso) return corso;

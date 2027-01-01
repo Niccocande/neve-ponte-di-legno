@@ -68,30 +68,31 @@
   </div>
   <div class="tempo"><div class="wrap">
     <button class="tondo" id="scorri" aria-label="Fai scorrere le prossime ore"></button>
-    <output id="quando" for="tempo">Adesso<small>&nbsp;</small></output>
-    <div class="cursore"><input type="range" id="tempo" min="0" max="12" value="0" aria-label="Ora da vedere nel disegno della valle"><div class="tacche" id="tacche" aria-hidden="true"></div></div>
+    <output id="quando">Adesso<small>&nbsp;</small></output>
+    <div class="nastro" id="nastro" role="group" aria-label="Ora da vedere nel disegno della valle"></div>
   </div></div>
 </header>
 <nav aria-label="Sezioni"><div class="wrap">
-  <a href="#ore">Ore</a><a href="#giorni">Giorni</a><a href="#radar">Radar</a><a href="#notte">Neve caduta</a><a href="#neve">Neve a terra</a><a href="#adesso">Adesso</a><a href="#commento">Commento</a><a href="#verifica">Verifica</a><a href="#esperti">Per esperti</a><a href="#conferma">Conferma</a>
+  <a href="#ore">Previsioni</a><a href="#radar">Radar</a><a href="#adesso">Adesso</a><a href="#notte">Neve caduta</a><a href="#neve">Neve a terra</a><a href="#commento">Commento</a><a href="#verifica">Verifica</a><a href="#esperti">Per esperti</a><a href="#conferma">Conferma</a>
 </div></nav>
 
 <main class="wrap">
-  <p class="didascalia">Montagne, boschi, strade e case sono al loro posto vero. Muovi la barra per vedere le prossime ore; passa il dito o il mouse sulla montagna per leggere quota, temperatura e cosa cade lì. La neve disegnata è una stima.</p>
+  <p class="didascalia">Montagne, boschi, strade e case sono al loro posto vero. Tocca un'ora per vedere come cambia; passa il dito o il mouse sulla montagna per leggere quota, temperatura e cosa cade lì. La neve disegnata è una stima.</p>
   <section id="ore">
-    <div class="testa"><div><h2>Ora per ora</h2><p class="lead" id="oreLead"></p></div><div class="seg" data-luogo role="group" aria-label="Località per le ore"></div></div>
-    <div class="card">
-      <div class="strip" id="strip"><div class="dentro" id="oreDentro"><div class="ore" id="oreGriglia"></div><svg id="quota" role="img"></svg></div></div>
-      <div class="dett" id="oraDett" aria-live="polite"></div>
+    <div class="testa"><div><h2>Previsioni</h2><p class="lead" id="oreLead"></p></div><div class="seg" data-luogo role="group" aria-label="Località per le previsioni"></div></div>
+    <div class="card" id="prev">
+      <div class="giorni" id="listaGiorni" role="group" aria-label="Scegli il giorno"></div>
+      <div id="oreBox">
+        <div class="strip" id="strip"><div class="dentro" id="oreDentro"><div class="ore" id="oreGriglia"></div><svg id="quota" role="img"></svg></div></div>
+        <p class="small muted" id="oreNota"></p>
+        <div class="dett" id="oraDett" aria-live="polite"></div>
+      </div>
+      <div class="gdett" id="giornoDett"></div>
     </div>
-  </section>
-
-  <section id="giorni">
-    <div class="testa"><div><h2>Prossimi 7 giorni</h2><p class="lead">Tocca un giorno per aprirlo: oggi e i 3 giorni dopo si vedono ora per ora, gli altri in sintesi. I centimetri sono neve fresca: l'intervallo in cui cadono 8 scenari su 10.</p></div><div class="seg" data-luogo role="group" aria-label="Località per i giorni"></div></div>
-    <div class="setti"><div class="card" id="listaGiorni"></div>
-      <div class="card"><h3 id="cumTitolo">Neve fresca in arrivo</h3><div id="totali"></div>
-        <svg id="cum" role="img" aria-label="Neve fresca accumulata nei prossimi giorni"></svg>
-        <div class="legend"><span><i class="sw" style="background:var(--neve)"></i>Tonale</span><span><i class="sw" style="background:var(--accent)"></i>Ponte di Legno</span><span>Linea: scenario centrale. Fascia: 8 su 10.</span></div></div></div>
+    <div class="card arrivo"><div><h3 id="cumTitolo">Neve fresca in arrivo</h3><div id="totali"></div>
+        <p class="small muted">Linea: scenario centrale. Fascia: dove cadono 8 scenari su 10.</p></div>
+      <div><svg id="cum" role="img" aria-label="Neve fresca accumulata nei prossimi giorni"></svg>
+        <div class="legend"><span><i class="sw" style="background:var(--neve)"></i>Tonale</span><span><i class="sw" style="background:var(--accent)"></i>Ponte di Legno</span></div></div></div>
   </section>
 
   <section id="radar">
@@ -101,11 +102,15 @@
     <div class="radarbar"><button class="tondo" id="play" aria-label="Metti in pausa"></button><input type="range" id="slider" min="0" max="0" value="0" aria-label="Ora del radar"><span class="scala"><span>debole</span><i></i><span>forte</span></span></div>
   </section>
 
+  <section id="adesso">
+    <h2>Adesso</h2>
+    <p class="lead" id="sintesi"></p>
+    <div class="luoghi" id="luoghi"><p class="vuoto">In attesa dei dati…</p></div>
+  </section>
+
   <section id="notte">
     <div class="testa"><div><h2>Neve caduta</h2><p class="lead" id="nLead"></p></div>
-      <div class="seg" id="nPeriodo" role="group" aria-label="Periodo da guardare"><button data-p="6" aria-label="Ultime 6 ore">6 ore</button><button data-p="12" aria-label="Ultime 12 ore">12 ore</button><button data-p="24" aria-label="Ultime 24 ore">24 ore</button><button data-p="notte">Notte</button><button data-p="scelto">Scegli</button></div></div>
-    <div class="sonno" id="nNotte" hidden><label>A letto <select id="nLetto"></select></label><label>Sveglia <select id="nSveglia"></select></label></div>
-    <div class="sonno" id="nScelto" hidden><label>Dalle <select id="nDa"></select></label><label>alle <select id="nA"></select></label></div>
+      <div class="seg" id="nPeriodo" role="group" aria-label="Periodo da guardare"><button data-p="6" aria-label="Ultime 6 ore">6 ore</button><button data-p="24" aria-label="Ultime 24 ore">24 ore</button><button data-p="notte">Notte</button></div></div>
     <div class="luoghi" id="nSchede"><p class="vuoto">In attesa dei dati…</p></div>
   </section>
 
@@ -113,12 +118,6 @@
     <h2>Neve a terra</h2>
     <p class="lead">Dal basso verso l'alto. In paese non c'è un rilievo ufficiale: il più vicino è Case Pirli, 380 m più su.</p>
     <div class="card"><ul class="manto" id="manto"><li>Carico i rilievi…</li></ul></div>
-  </section>
-
-  <section id="adesso">
-    <h2>Adesso</h2>
-    <p class="lead" id="sintesi"></p>
-    <div class="luoghi" id="luoghi"><p class="vuoto">In attesa dei dati…</p></div>
   </section>
 
   <section id="commento">
@@ -159,7 +158,7 @@
         <li>Radar: RainViewer. Webcam: Panomax, comprensorio Pontedilegno-Tonale. Mappa: OpenStreetMap, OpenTopoMap.</li>
         <li>Modelli, via Open-Meteo: ICON-CH1 e CH2, ICON-2I, ICON-D2, AROME; ECMWF, ARPEGE, ICON-EU, UKMO, GFS. Anche le nuvole delle icone vengono da Open-Meteo.</li>
         <li>Verifica: previsioni di MET Norway (Yr, CC BY 4.0), ECMWF e GFS via Open-Meteo.</li>
-        <li>Prossime ore: per la temperatura la media di ICON-2I e AROME, i più precisi nella prova sul passato; per pioggia e neve il valore centrale dei modelli. La temperatura è corretta con l'ultima misura se la stazione funziona. Per i giorni dopo, quando AROME finisce, la media è di ICON-2I, ICON-CH2 e ICON-EU, senza correzione. Se le previsioni dell'analisi hanno più di 3 ore, la pagina le scarica da Open-Meteo e rifà gli stessi calcoli sul tuo dispositivo.</li>
+        <li>Prossime ore: per la temperatura la media dei due modelli più precisi nelle prove sul passato, in paese ICON-2I e AROME, al Tonale ICON-2I e ICON-CH2; per pioggia e neve il valore centrale dei modelli. La temperatura è corretta con l'ultima misura se la stazione funziona. Per i giorni dopo, quando uno dei due finisce, la media è di ICON-2I, ICON-CH2 e ICON-EU, senza correzione. Se le previsioni dell'analisi hanno più di 3 ore, la pagina le scarica da Open-Meteo e rifà gli stessi calcoli sul tuo dispositivo.</li>
         <li>Centimetri: dall'acqua e dallo spessore d'aria sopra lo zero, con i rapporti misurati quest'autunno dalle stazioni ARPA della zona.</li>
         <li>Tipo di precipitazione: il più caldo tra bulbo umido a terra e spessore d'aria sopra lo zero.</li>
         <li>Disegno della valle: rilievo di Regione Lombardia (CC BY 4.0) e Provincia autonoma di Trento (CC BY 2.5) tramite <a href="https://mapterhorn.com/attribution">Mapterhorn</a>; case, boschi e strade © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> (ODbL) tramite OpenFreeMap e © OpenMapTiles. Altezza e colore delle case, singoli alberi e lampioni sono indicativi.</li></ul></div></div></details>

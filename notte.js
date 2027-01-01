@@ -1,29 +1,17 @@
-// "Neve caduta": quanta neve o pioggia è caduta nel periodo scelto, fino a 24 ore (ultime ore, la notte, o inizio e fine a mano).
+// "Neve caduta": quanta neve o pioggia è caduta nel periodo scelto, fino a 24 ore (ultime 6 o 24 ore, oppure la notte dalle 22 alle 8).
 // Tonale: centimetri misurati dal sensore (in diretta, ogni 15 minuti). Paese: stima da radar e tipo, dal diario di verifica.py.
 window.Notte = (() => {
-  const LETTO = [20, 21, 22, 23, 0, 1, 2, 3, 4], SVEGLIA = [5, 6, 7, 8, 9, 10, 11, 12], H = 36e5;
-  const due = (h) => String(h).padStart(2, "0"), chiave = (t) => new Date(t).toISOString().slice(0, 13);
-  const legge = (k, L, base) => { const v = parseInt(ricorda(k), 10); return L.includes(v) ? v : base; };
-  let letto = legge("letto", LETTO, 23), sveglia = legge("sveglia", SVEGLIA, 8);
-  $("nLetto").innerHTML = LETTO.map((h) => `<option value="${h}">${h === 0 ? "a mezzanotte" : h === 1 ? "all'1" : "alle " + h}</option>`).join("");
-  $("nSveglia").innerHTML = SVEGLIA.map((h) => `<option value="${h}">alle ${h}</option>`).join("");
-
-  // periodo: ultime ore, notte (a letto / sveglia) oppure inizio e fine scelti a mano, al massimo 24 ore
-  const PERIODI = ["6", "12", "24", "notte", "scelto"], G24 = 24 * H;
-  let periodo = PERIODI.includes(ricorda("periodo")) ? ricorda("periodo") : "24", da0 = null, a0 = null;   // a0 = null: fino ad adesso
-  const tonda = (t = Date.now()) => Math.floor(t / H) * H;
+  const LETTO = 22, SVEGLIA = 8, H = 36e5, PERIODI = ["6", "24", "notte"];
+  const due = (h) => String(h).padStart(2, "0"), chiave = (t) => new Date(t).toISOString().slice(0, 13), tonda = (t = Date.now()) => Math.floor(t / H) * H;
+  let periodo = PERIODI.includes(ricorda("periodo")) ? ricorda("periodo") : "24";
 
   const giorno = (d) => d.toLocaleDateString("it-IT", {weekday: "long"}), dalle = (d) => { const h = d.getHours(); return h === 0 ? "Da mezzanotte" : h === 1 ? "Dall'1" : "Dalle " + h; };
   const alle = (d) => { const h = d.getHours(); return h === 0 ? "a mezzanotte" : h === 1 ? "all'1" : "alle " + h; };
   function finestra(adesso = new Date()) {
-    if (periodo === "scelto") {
-      const da = Math.max(da0 ?? 0, tonda() - 48 * H), a = a0 == null ? Date.now() : a0;
-      return {da: new Date(Math.max(da, tonda(a) - G24)), a: new Date(a), corso: a0 == null};
-    }
     if (periodo !== "notte") return {da: new Date(tonda(+adesso) - periodo * H), a: adesso, corso: true};
     // l'ultima notte cominciata da almeno un'ora
-    const da = new Date(adesso); da.setHours(letto, 0, 0, 0); while (adesso - da < H) da.setDate(da.getDate() - 1);
-    const a = new Date(da); a.setHours(sveglia, 0, 0, 0); if (a <= da) a.setDate(a.getDate() + 1);
+    const da = new Date(adesso); da.setHours(LETTO, 0, 0, 0); while (adesso - da < H) da.setDate(da.getDate() - 1);
+    const a = new Date(da); a.setHours(SVEGLIA, 0, 0, 0); if (a <= da) a.setDate(a.getDate() + 1);
     return {da, a: a < adesso ? a : adesso, corso: a > adesso};
   }
   // neve fresca dal sensore: si sommano le salite, perché fra una nevicata e l'altra il manto si assesta. Sotto 2 cm è rumore del sensore
@@ -87,20 +75,8 @@ window.Notte = (() => {
       ${usati.length ? `<ol class="orette${R.L.length > 13 ? " fitte" : ""}" aria-label="Quanto è caduto ora per ora">${barre}</ol><div class="legend">${leg}</div>` : ""}<p class="small muted">${note.join(" ")}</p></article>`;
   }
 
-  // le ore fra cui scegliere, divise per giorno
-  const scelte = (L, v, adesso) => { let html = adesso ? `<option value=""${v == null ? " selected" : ""}>adesso</option>` : "", g = ""; L.forEach((t) => { const d = new Date(t), k = giorno(d); if (k !== g) { html += (g ? "</optgroup>" : "") + `<optgroup label="${k}">`; g = k; } html += `<option value="${t}"${t === v ? " selected" : ""}>${k.slice(0, 3)} ${due(d.getHours())}:00</option>`; }); return html + (g ? "</optgroup>" : ""); };
-  function menu() {
-    const ora0 = tonda(), giu = (a, b) => { const L = []; for (let t = a; t >= b; t -= H) L.push(t); return L; };
-    if (da0 == null || da0 < ora0 - 48 * H) da0 = ora0 - 24 * H;
-    if (a0 != null && (a0 <= da0 || a0 > da0 + G24 || a0 > ora0)) a0 = Math.min(da0 + G24, ora0);
-    if (a0 == null && ora0 - da0 > G24) a0 = da0 + G24;
-    $("nDa").innerHTML = scelte(giu(ora0 - H, ora0 - 48 * H), da0);
-    $("nA").innerHTML = scelte(giu(Math.min(da0 + G24, ora0), da0 + H), a0, ora0 - da0 <= G24);
-  }
   function disegna() {
-    if (periodo === "scelto") menu();
-    const F = finestra(); $("nLetto").value = letto; $("nSveglia").value = sveglia;
-    $("nNotte").hidden = periodo !== "notte"; $("nScelto").hidden = periodo !== "scelto";
+    const F = finestra();
     document.querySelectorAll("#nPeriodo button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.p === periodo));
     const oggi = dataIso(new Date()), quale = (d) => dataIso(d) === oggi ? "di oggi" : "di " + giorno(d);
     $("nLead").textContent = `${dalle(F.da)} ${quale(F.da)} ${F.corso ? "ad adesso" : alle(F.a) + (dataIso(F.da) === dataIso(F.a) ? "" : " " + quale(F.a))}.`;
@@ -108,10 +84,6 @@ window.Notte = (() => {
     $("nSchede").innerHTML = C.map((R) => scheda(R, mx)).join("");
   }
   $("nPeriodo").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; periodo = b.dataset.p; ricorda("periodo", periodo); disegna(); });
-  $("nDa").addEventListener("change", (e) => { da0 = +e.target.value; disegna(); });
-  $("nA").addEventListener("change", (e) => { a0 = e.target.value ? +e.target.value : null; disegna(); });
-  $("nLetto").addEventListener("change", (e) => { letto = +e.target.value; ricorda("letto", letto); disegna(); });
-  $("nSveglia").addEventListener("change", (e) => { sveglia = +e.target.value; ricorda("sveglia", sveglia); disegna(); });
   // quanto è rimasto in paese della neve caduta da poco (cm): serve al disegno della valle
   function rimasta() {
     const G = (window.Verifica && Verifica.diario() || {}).pdl; if (!G) return 0; let r = 0;

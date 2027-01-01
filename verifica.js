@@ -34,7 +34,7 @@ window.Verifica = (() => {
     $("verTabPassato").innerHTML = tabella(T);
     const g = (d) => new Date(d + "T12:00").toLocaleDateString("it-IT", {day: "numeric", month: "long"});
     $("verEsito").innerHTML = `<p><b>Temperatura:</b> il metodo del sito ${posto(T, iT)}, con ${n(T[iT].T, 1)}° di errore medio.${iT ? ` Meglio: ${T.slice(0, iT).map((r) => NOMI[r.f]).join(", ")}.` : ""}</p><p><b>Pioggia sì o no:</b> ${posto(P, iP)}.${iP ? ` Meglio: ${P.slice(0, iP).map((r) => NOMI[r.f]).join(", ")}.` : ""}</p>`;
-    $("verNotaPassato").textContent = `Dal ${g(p.dal)} al ${g(p.al)}, ${n(p.ore)} ore. Previsioni fatte il giorno prima, confrontate con la stazione ARPA di Case Pirli (1640 m). La pioggia è contata solo sopra 1,5°, perché con la neve i pluviometri misurano troppo poco. Per il sito è il metodo di base, senza le correzioni con le ultime misure: la media di ICON-2I e AROME per la temperatura, il valore centrale dei modelli per la pioggia. La media è stata scelta guardando proprio questi 90 giorni: il giudizio imparziale è quello dal vivo, qui sotto. Yr manca: non esiste un archivio delle sue previsioni.`;
+    $("verNotaPassato").textContent = `Dal ${g(p.dal)} al ${g(p.al)}, ${n(p.ore)} ore. Previsioni fatte il giorno prima, confrontate con la stazione ARPA di Case Pirli (1640 m). La pioggia è contata solo sopra 1,5°, perché con la neve i pluviometri misurano troppo poco. Per il sito è il metodo di base, senza le correzioni con le ultime misure: la media di ICON-2I e AROME per la temperatura (quella usata in paese), il valore centrale dei modelli per la pioggia. La media è stata scelta guardando proprio questi 90 giorni: il giudizio imparziale è quello dal vivo, qui sotto. Yr manca: non esiste un archivio delle sue previsioni.`;
   }
 
   function vivo() {
@@ -46,7 +46,7 @@ window.Verifica = (() => {
     $("verAvanza").style.setProperty("--w", Math.min(100, ore / ORE_MINIME * 100) + "%"); $("verAvanza").parentNode.hidden = ore >= ORE_MINIME;
     const R = Object.entries(S).map(([f, v]) => ({f, T: v.nT ? v.sT / v.nT : null, presa: perc(v.presa || 0, (v.presa || 0) + (v.persa || 0)), falsi: perc(v.falsa || 0, (v.presa || 0) + (v.falsa || 0)), tipo: f === "fermo" ? null : perc(v.okTipo || 0, v.nTipo || 0)})).sort((a, b) => (a.T ?? 99) - (b.T ?? 99));
     $("verTabVivo").hidden = !ore; if (ore) $("verTabVivo").innerHTML = tabella(R, true);
-    $("verNotaVivo").textContent = luogo === "pdl" ? "In paese la temperatura si confronta solo quando la stazione trasmette; se piove o nevica lo dicono le conferme date in fondo alla pagina, poi la webcam, guardata da Claude, e il radar." : "Temperatura e acqua dalla stazione Meteotrentino del passo; il tipo di precipitazione dalle conferme date in fondo alla pagina e dalla webcam, guardata da Claude.";
+    $("verNotaVivo").textContent = luogo === "pdl" ? "In paese la temperatura si confronta solo quando la stazione trasmette; se piove o nevica lo dicono le conferme date in fondo alla pagina, poi la webcam, guardata da Claude, e il radar." : (V.metodi?.tonale?.dal ? `Il conto del Tonale riparte dal ${new Date(V.metodi.tonale.dal + "T12:00").toLocaleDateString("it-IT", {day: "numeric", month: "long"})}: prima il sito lo dava troppo freddo (2,7° di errore a 6 ore) e il calcolo è stato cambiato. ` : "") + "Temperatura e acqua dalla stazione Meteotrentino del passo; il tipo di precipitazione dalle conferme date in fondo alla pagina e dalla webcam, guardata da Claude.";
   }
 
   // al Tonale: temperatura misurata e prevista 6 ore prima

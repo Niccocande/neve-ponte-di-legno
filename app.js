@@ -20,7 +20,7 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&": "&amp;", "<
 const n = (v, d = 0) => v === null || v === undefined || isNaN(v) ? "—" : (Math.abs(v) < .5 / 10 ** d ? 0 : Number(v)).toLocaleString("it-IT", {minimumFractionDigits: d, maximumFractionDigits: d}).replace("-", "−");
 const tondo = (v, p = 10) => n(Math.round(v / p) * p);
 const ora = (d) => d.toLocaleTimeString("it-IT", {hour: "2-digit", minute: "2-digit"});
-const GG = ["dom", "lun", "mar", "mer", "gio", "ven", "sab"];
+const GG = ["dom", "lun", "mar", "mer", "gio", "ven", "sab"], GGG = ["domenica", "lunedì", "martedì", "mercoledì", "giovedì", "venerdì", "sabato"];
 const COL = {"neve": "var(--neve)", "neve bagnata": "var(--bagnata)", "mista": "var(--mista)", "pioggia": "var(--pioggia)", "-": "var(--secco)"};
 const LAB = {"neve": "neve", "neve bagnata": "neve bagnata", "mista": "acqua e neve", "pioggia": "pioggia", "-": "asciutto"};
 // il tipo può arrivare come testo libero ("asciutto", "neve bagnata / mista"): lo riporto alle cinque voci
@@ -34,7 +34,7 @@ const GIU = '<svg class="ic freccia" viewBox="0 0 24 24" aria-hidden="true"><pat
 const calmo = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const ricorda = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } };
 
-let D = null, LIVE = {}, CIELO = {}, copertura = null, passoTempo = 0, oraTempo = null, TACCHE = [], oraScelta = 0;
+let D = null, LIVE = {}, CIELO = {}, copertura = null, passoTempo = 0, oraTempo = null, TACCHE = [], oraScelta = null, giornoScelto = null;
 let luogo = new URLSearchParams(location.search).get("luogo") || ricorda("luogo"); if (!POSTI[luogo]) luogo = "pdl";
 
 // servizi che non hanno risposto all'ultimo tentativo: il tasto Aggiorna lo dice
@@ -51,7 +51,7 @@ async function caricaCielo() {
       j[i].daily.time.forEach((t, k) => { g[dataIso(new Date(t * 1000 + 432e5))] = j[i].daily.weather_code[k]; });
       CIELO[id] = {o, g};
     });
-    if (D) { testata(); luoghi(); ore(); giorni(); }
+    if (D) { testata(); luoghi(); previsioni(); }
     esito("nuvole", true);
   } catch (e) { esito("nuvole", false); }
 }
@@ -102,6 +102,13 @@ const quotaNeveOra = () => (D.adesso.find((x) => x.id === "pdl") || {}).quota_ne
 // ore non ancora finite (ts è la fine dell'ora)
 const future = (id) => D.prossime_ore.filter((h) => h.id === id && new Date(h.ts) > Date.now() + 6e4).map((h) => ({...h, tipo: tipoDi(h.tipo), t: new Date(h.ts) - 36e5}));
 
+// tutte le ore da adesso a fine terzo giorno, una fila sola: le prime 12 sono corrette con le misure, le altre vengono dai soli modelli
+function serie(id) {
+  const M = new Map(); (D.ore_giorni || []).filter((h) => h.id === id && new Date(h.ts) > Date.now() + 6e4).forEach((h) => { const t = new Date(h.ts) - 36e5; M.set(t, {...h, tipo: tipoDi(h.tipo), t}); });
+  future(id).forEach((f) => M.set(f.t, f)); return [...M.values()].sort((a, b) => a.t - b.t);
+}
+const ORE_VALLE = 24, oreValle = (id) => serie(id).slice(0, ORE_VALLE);
+
 // cosa cambia nelle prossime ore, in una frase
 function prossimoCambio(s) {
   const F = future("pdl").slice(1); if (!F.length) return "";
@@ -130,15 +137,16 @@ function testata() {
   $("verdetto").innerHTML = `${esc(s.testo)}, <b>${s.stimata ? "circa " : ""}${n(s.T, s.stimata ? 0 : 1)}°</b>`;
   $("poi").innerHTML = prossimoCambio(s) + (terra && /[a-z0-9]/i.test(terra) ? ` A terra: ${esc(terra)}.` : "");
   // le ore finite escono dalla lista: si ritrova quella scelta dal suo orario, non dalla posizione sulla barra
-  const F = future("pdl"); TACCHE = F.map((f) => f.ts); passoTempo = oraTempo ? TACCHE.indexOf(oraTempo) + 1 : 0; if (!passoTempo) oraTempo = null;
-  $("tempo").max = F.length; $("tempo").disabled = $("scorri").disabled = !F.length;
-  const k = Math.max(1, Math.ceil(F.length / 6));
-  $("tacche").innerHTML = ["ora", ...F.map((f) => String(new Date(f.t).getHours()).padStart(2, "0"))].map((x) => `<span>${x}</span>`).join("");
+  const F = oreValle("pdl"); TACCHE = F.map((f) => f.t); passoTempo = oraTempo ? TACCHE.indexOf(oraTempo) + 1 : 0; if (!passoTempo) oraTempo = null;
+  $("scorri").disabled = !F.length;
+  const html = [`<button data-i="0"><span>Adesso</span>${wi((adessoDi("pdl") || {}).ic || "nuvoloso")}</button>`, ...F.map((f, i) => { const d = new Date(f.t), w = tempo("pdl", f.tipo, f.prec_mm, f.t + 18e5), h = String(d.getHours()).padStart(2, "0");
+    return `<button data-i="${i + 1}"${d.getHours() === 0 ? ' class="capo"' : ""} aria-label="${d.getHours() === 0 ? GGG[d.getDay()] + ", " : ""}ore ${h}, ${esc(w.txt)}"><span>${d.getHours() === 0 ? GG[d.getDay()] + " " : ""}${h}</span>${wi(w.ic)}</button>`; })].join("");
+  if ($("nastro").dataset.h !== html) { $("nastro").innerHTML = html; $("nastro").dataset.h = html; }
   scena();
 }
 // neve a terra lungo il tempo: scende dove nevica, risale dove piove
 function coperturaA(i) {
-  const F = future("pdl"), qn = quotaNeveOra(); let c = copertura ?? 1650; if (window.Notte && Notte.rimasta() > .15) c = Math.min(c, 1180);
+  const F = oreValle("pdl"), qn = quotaNeveOra(); let c = copertura ?? 1650; if (window.Notte && Notte.rimasta() > .15) c = Math.min(c, 1180);
   if (qn != null && (adessoDi("pdl") || {}).tipo !== "-") c = Math.min(c, qn + 250);
   for (let k = 0; k < i; k++) { const f = F[k]; if (f.tipo === "-" || f.prec_mm < .2 || f.quota_neve_m == null) continue; if (f.quota_neve_m + 200 < c) c = f.quota_neve_m + 200; else if (f.quota_neve_m - 100 > c) c += Math.min(120, f.quota_neve_m - 100 - c); }
   return c;
@@ -146,8 +154,8 @@ function coperturaA(i) {
 let momento = null;
 const vaiA = (i) => { passoTempo = i; oraTempo = TACCHE[i - 1] || null; scena(); };
 function scena() {
-  if (!D) return; const F = future("pdl"); if (F.length !== TACCHE.length) { testata(); return; }
-  const i = passoTempo, f = F[i - 1], g = f && future("tonale").find((x) => x.ts === f.ts);
+  if (!D) return; const F = oreValle("pdl"); if (F.length !== TACCHE.length || (F[0] && F[0].t !== TACCHE[0])) { testata(); return; }
+  const i = passoTempo, f = F[i - 1], g = f && serie("tonale").find((x) => x.t === f.t);
   const a = adessoDi("pdl"), b = adessoDi("tonale"); if (!a || !b) return;
   const t = f ? f.t + 18e5 : Date.now(), v = {};
   v.pdl = f ? {T: f.T, ...tempo("pdl", f.tipo, f.prec_mm, t)} : {T: a.T, ic: a.ic, txt: a.pausa ? "in pausa" : a.tipo === "-" ? "asciutto" : LAB[a.tipo]};
@@ -157,18 +165,27 @@ function scena() {
   const mm = f ? Math.max(f.prec_mm, g ? g.prec_mm : 0) : Math.max(a.I, b.pausa ? 0 : b.I), c = cieloA("pdl", t);
   const qn = f ? f.quota_neve_m : quotaNeveOra();
   momento = {qn, tipo, T: f && g ? (z) => f.T + (g.T - f.T) * (z - 1260) / 620 : retta()};
-  $("tempo").value = i; $("tempo").setAttribute("aria-valuetext", f ? "ore " + ora(new Date(f.t)) : "adesso");
-  $("quando").innerHTML = (f ? "Ore " + String(new Date(f.t).getHours()).padStart(2, "0") : "Adesso") + `<small>${qn == null ? "&nbsp;" : "neve da " + tondo(qn, 50) + " m"}</small>`;
+  segnaOra(i);
+  $("quando").innerHTML = (f ? "Ore " + String(new Date(f.t).getHours()).padStart(2, "0") : "Adesso") + `<small>${f && dataIso(new Date(f.t)) !== dataIso(new Date()) ? "domani, " : ""}${qn == null ? "" : "neve da " + tondo(qn, 50) + " m"}&nbsp;</small>`;
   Valle.mostra({quando: new Date(t), tipo, mm, nubi: tipo !== "-" ? 1 : c ? c.nubi / 100 : .6, neve: coperturaA(i)});
 }
+// i tasti delle ore: quello scelto resta sempre in vista, senza muovere la pagina
+function inVista(box, b, liscio = true) {
+  if (!b) return; const x = b.getBoundingClientRect().left - box.getBoundingClientRect().left + box.scrollLeft, lato = b.offsetWidth; if (x >= box.scrollLeft + 4 && x + lato <= box.scrollLeft + box.clientWidth - 30) return;
+  box.scrollTo({left: x - (box.clientWidth - lato) / 2, behavior: liscio && !calmo() ? "smooth" : "auto"});
+}
+function segnaOra(i) { const B = $("nastro").children; if (B[i] && B[i].getAttribute("aria-pressed") === "true") return; [...B].forEach((b, k) => b.setAttribute("aria-pressed", k === i)); inVista($("nastro"), B[i]); }
 let giro = null;
 function scorri(v) {
   clearInterval(giro); giro = null;
-  if (v) { if (passoTempo >= +$("tempo").max) vaiA(0); giro = setInterval(() => { if (passoTempo >= +$("tempo").max) { scorri(false); return; } vaiA(passoTempo + 1); }, 900); }
+  if (v) { if (passoTempo >= TACCHE.length) vaiA(0); giro = setInterval(() => { if (passoTempo >= TACCHE.length) { scorri(false); return; } vaiA(passoTempo + 1); }, 900); }
   $("scorri").innerHTML = v ? PAUSA : PLAY; $("scorri").setAttribute("aria-label", v ? "Ferma" : "Fai scorrere le prossime ore");
 }
 $("scorri").addEventListener("click", () => scorri(!giro)); scorri(false);
-$("tempo").addEventListener("input", (e) => { scorri(false); vaiA(+e.target.value); });
+$("nastro").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) { scorri(false); vaiA(+b.dataset.i); } });
+// frecce della tastiera fra i tasti di una fila
+const frecce = (box) => $(box).addEventListener("keydown", (e) => { const d = {ArrowRight: 1, ArrowLeft: -1}[e.key], b = d && e.target.closest("button"); if (!b) return; e.preventDefault(); const L = [...$(box).children], k = Math.min(L.length - 1, Math.max(0, L.indexOf(b) + d)); L[k].click(); $(box).children[k].focus({preventScroll: true}); });
+["nastro", "oreGriglia", "listaGiorni"].forEach(frecce);
 // lettura della quota sotto il dito
 const sc = $("scena");
 function leggi(e) {
@@ -200,44 +217,60 @@ function luoghi() {
   $("sintesi").textContent = (D.commento.find((c) => c.sezione === "sintesi") || {}).testo || "";
 }
 
-// ---------- ora per ora
-function ore() {
-  const F = future(luogo), q = POSTI[luogo].quota;
-  $("strip").closest(".card").hidden = !F.length;
-  if (!F.length) { $("oreLead").textContent = D.prossime_ore.some((o) => o.id === luogo) ? "L'analisi è troppo vecchia per mostrare le prossime ore: arrivano con il prossimo aggiornamento." : "In questo aggiornamento mancano le ore di questa località: arrivano con il prossimo."; $("oreGriglia").innerHTML = ""; $("quota").innerHTML = ""; $("oraDett").innerHTML = ""; return; }
-  if (oraScelta >= F.length) oraScelta = 0;
-  const mm = F.reduce((a, f) => a + (f.prec_mm || 0), 0), cm = F.reduce((a, f) => a + (f.neve_cm || 0), 0), mx = Math.max(2, ...F.map((f) => f.prec_mm || 0));
-  $("oreLead").textContent = `${luogo === "pdl" ? "In paese" : "Al passo"}, nelle prossime ${F.length} ore: ` + (mm < .3 ? "praticamente asciutto." : `${n(mm, 0)} mm d'acqua` + (cm >= .5 ? `, circa ${n(cm, 0)} cm di neve fresca.` : ", neve che non si accumula."));
-  $("oreDentro").style.setProperty("--n", F.length);
-  $("oreGriglia").innerHTML = F.map((f, i) => { const w = tempo(luogo, f.tipo, f.prec_mm, f.t + 18e5), h = new Date(f.t).getHours();
-    return `<button class="ora" data-i="${i}" aria-pressed="${i === oraScelta}" aria-label="Ore ${h}, ${esc(w.txt)}, ${n(f.T, 0)} gradi, ${n(f.prec_mm, 1)} millimetri"><span class="h">${String(h).padStart(2, "0")}</span>${wi(w.ic)}<span class="t">${n(f.T, 0)}°</span><span class="b" style="--c:${COL[f.tipo]}">${f.prec_mm >= .1 ? `<span>${n(f.prec_mm, 1)}</span><i style="height:${Math.max(3, f.prec_mm / mx * 34)}px"></i>` : ""}</span></button>`; }).join("");
-  disegnaQuota(F, q); dettaglio(F, q);
+// ---------- previsioni: i giorni in alto, sotto le ore in una fila sola da adesso a fine terzo giorno
+const LARGO = 62;   // punti per ogni ora nella fila
+function previsioni() {
+  const F = serie(luogo), oggi = dataIso(new Date()), G = D.giorni.filter((g) => g.id === luogo && g.data >= oggi);
+  if (!F.some((f) => f.t === oraScelta)) oraScelta = F.length ? F[0].t : null;
+  if (!G.some((g) => g.data === giornoScelto)) giornoScelto = F.length ? dataIso(new Date(F[0].t)) : G.length ? G[0].data : null;
+  const P = F.slice(0, 24), mm = P.reduce((a, f) => a + (f.prec_mm || 0), 0), cm = P.reduce((a, f) => a + (f.neve_cm || 0), 0);
+  $("oreLead").textContent = !F.length ? "L'analisi è troppo vecchia per mostrare le ore: arrivano con il prossimo aggiornamento." : `${luogo === "pdl" ? "In paese" : "Al passo"}, nelle prossime ${P.length} ore: ` + (mm < .3 ? "praticamente asciutto." : `${n(mm, 0)} mm d'acqua` + (cm >= .5 ? `, circa ${n(cm, 0)} cm di neve fresca.` : ", neve che non si accumula."));
+  $("listaGiorni").innerHTML = G.map((g) => { const [ic, txt] = tipoGiorno(g), cm = testoNeve(g), [lo, hi] = minMax(g);
+    return `<button class="gio" data-g="${g.data}" aria-label="${g.data === oggi ? "oggi" : esc(g.giorno)}, ${esc(txt)}, neve ${cm.replace("–", " a ")}, da ${n(lo)} a ${n(hi)} gradi"><span class="g">${g.data === oggi ? "oggi" : esc(g.giorno)}</span>${wi(ic)}<span class="cm${cm === "0 cm" ? " zero" : ""}">${cm}</span><span class="mm">${n(lo)}° / ${n(hi)}°</span></button>`; }).join("");
+  const mx = Math.max(2, ...F.map((f) => f.prec_mm || 0));
+  $("oreDentro").style.setProperty("--n", F.length); $("oreDentro").style.setProperty("--l", LARGO + "px");
+  $("oreGriglia").innerHTML = F.map((f, i) => { const d = new Date(f.t), w = tempo(luogo, f.tipo, f.prec_mm, f.t + 18e5), h = String(d.getHours()).padStart(2, "0"), capo = d.getHours() === 0;
+    return `<button class="ora${capo ? " capo" : ""}" data-t="${f.t}" aria-pressed="${f.t === oraScelta}" aria-label="${GGG[d.getDay()]}, ore ${h}, ${esc(w.txt)}, ${n(f.T, 0)} gradi, ${n(f.prec_mm, 1)} millimetri"><span class="dd">${capo || !i ? (dataIso(d) === oggi ? "oggi" : GG[d.getDay()] + " " + d.getDate()) : ""}</span><span class="h">${h}</span>${wi(w.ic)}<span class="t">${n(f.T, 0)}°</span><span class="b" style="--c:${COL[f.tipo]}">${f.prec_mm >= .1 ? `<span>${n(f.prec_mm, 1)}</span><i style="height:${Math.max(3, f.prec_mm / mx * 34)}px"></i>` : ""}</span></button>`; }).join("");
+  $("oreNota").textContent = `Colonne: millimetri d'acqua in un'ora. Linea arancio: quota neve, sopra nevica e sotto piove; tratteggio: ${luogo === "pdl" ? "il paese" : "il passo"}, ${n(POSTI[luogo].quota)} m.`;
+  disegnaQuota(); dettaglio(); segnaGiorno(); arrivo();
 }
-function dettaglio(F, q) {
-  const f = F[oraScelta]; if (!f) return; const w = tempo(luogo, f.tipo, f.prec_mm, f.t + 18e5), h = String(new Date(f.t).getHours()).padStart(2, "0"), h2 = String(new Date(f.t + 36e5).getHours()).padStart(2, "0");
-  const dq = f.quota_neve_m - q, dove = f.tipo === "-" ? "" : Math.abs(dq) < 75 ? "quota neve proprio all'altezza " + (luogo === "pdl" ? "del paese" : "del passo") : "quota neve " + tondo(Math.abs(dq), 50) + " m " + (dq > 0 ? "più in alto" : "più in basso");
-  $("oraDett").innerHTML = `<div class="riga">${wi(w.ic)}<p>${h}–${h2}, ${esc(w.txt)}<small>${dove || "nessuna precipitazione di rilievo"}</small></p></div>
+function dettaglio() {
+  const f = serie(luogo).find((x) => x.t === oraScelta); if (!f) { $("oraDett").innerHTML = ""; return; }
+  const q = POSTI[luogo].quota, w = tempo(luogo, f.tipo, f.prec_mm, f.t + 18e5), d = new Date(f.t), h = String(d.getHours()).padStart(2, "0"), h2 = String(new Date(f.t + 36e5).getHours()).padStart(2, "0");
+  const dq = f.quota_neve_m - q, dove = f.tipo === "-" || f.quota_neve_m == null ? "" : Math.abs(dq) < 75 ? "quota neve proprio all'altezza " + (luogo === "pdl" ? "del paese" : "del passo") : "quota neve " + tondo(Math.abs(dq), 50) + " m " + (dq > 0 ? "più in alto" : "più in basso");
+  $("oraDett").innerHTML = `<div class="riga">${wi(w.ic)}<p>${dataIso(d) === dataIso(new Date()) ? "Oggi" : maiusc(GGG[d.getDay()])} ${h}–${h2}, ${esc(w.txt)}<small>${dove || (f.tipo === "-" ? "nessuna precipitazione di rilievo" : "quota neve non disponibile")}</small></p></div>
     <dl class="mis"><div><dt>temperatura</dt><dd>${n(f.T, 1)}°</dd></div><div><dt>acqua (da ${n(f.prec_min, 1)} a ${n(f.prec_max, 1)})</dt><dd>${n(f.prec_mm, 1)} mm</dd></div><div><dt>neve fresca</dt><dd>${n(f.neve_cm, 1)} cm</dd></div><div><dt>quota neve</dt><dd>${f.quota_neve_m == null ? "—" : tondo(f.quota_neve_m) + " m"}</dd></div></dl>`;
 }
-function disegnaQuota(F, q) {
-  const svg = $("quota"), W = svg.clientWidth || 800, H = 150, N = F.length, P = F.map((f, i) => [(i + .5) / N * W, f.quota_neve_m]).filter((p) => p[1] != null);
-  if (!P.length) { svg.innerHTML = ""; return; }
+function disegnaQuota() {
+  const F = serie(luogo), q = POSTI[luogo].quota, svg = $("quota"), W = F.length * LARGO, H = 110, P = F.map((f, i) => [(i + .5) * LARGO, f.quota_neve_m]).filter((p) => p[1] != null);
+  if (!P.length) { svg.innerHTML = ""; return; } svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
   const lo = Math.min(q, ...P.map((p) => p[1])) - 220, hi = Math.max(q, ...P.map((p) => p[1])) + 220, Y = (z) => 6 + (hi - z) / (hi - lo) * (H - 12);
-  const L = [[0, P[0][1]], ...P, [W, P[P.length - 1][1]]], linea = (d) => L.map((p) => p[0].toFixed(1) + "," + Y(p[1] + d).toFixed(1)).join(" L");
-  const sx = F[oraScelta], cx = (oraScelta + .5) / N * W;
-  svg.setAttribute("aria-label", `Quota neve nelle prossime ore, da ${tondo(Math.min(...P.map((p) => p[1])))} a ${tondo(Math.max(...P.map((p) => p[1])))} metri; ${luogo === "pdl" ? "il paese" : "il passo"} è a ${q} metri`);
-  svg.innerHTML = `<rect width="${W}" height="${H}" rx="10" fill="var(--pioggia)" opacity=".13"/><path d="M0,${H} L0,0 L${W},0 L${W},${H}Z" fill="none"/>
-    <path d="M${linea(0)} L${W},0 L0,0Z" fill="var(--card)"/><path d="M${linea(0)} L${W},0 L0,0Z" fill="var(--neve)" opacity=".17"/>
-    <line x1="0" x2="${W}" y1="${Y(q)}" y2="${Y(q)}" stroke="var(--ink)" stroke-width="1.6" stroke-dasharray="5 4"/>
-    <path d="M${linea(0)}" fill="none" stroke="var(--accent)" stroke-width="2.6" stroke-linejoin="round"/>
-    <g font-size="13" fill="var(--ink)"><text x="10" y="22" font-weight="600">sopra la linea nevica</text><text x="10" y="${H - 12}" font-weight="600">sotto piove, vicino è mista</text>
-    <text x="${W - 10}" y="${Y(q) + (P[P.length - 1][1] > q ? 17 : -7)}" text-anchor="end" font-weight="600">${luogo === "pdl" ? "paese" : "passo"} ${n(q)} m</text></g>
-    ${sx && sx.quota_neve_m != null ? `<circle cx="${cx}" cy="${Y(sx.quota_neve_m)}" r="6" fill="var(--accent)" stroke="var(--card)" stroke-width="2.5"/>` : ""}`;
+  const linea = [[0, P[0][1]], ...P, [W, P[P.length - 1][1]]].map((p) => p[0].toFixed(1) + "," + Y(p[1]).toFixed(1)).join(" L"), k = F.findIndex((f) => f.t === oraScelta), s = F[k];
+  svg.setAttribute("aria-label", `Quota neve nelle ore mostrate, da ${tondo(Math.min(...P.map((p) => p[1])))} a ${tondo(Math.max(...P.map((p) => p[1])))} metri; ${luogo === "pdl" ? "il paese" : "il passo"} è a ${q} metri`);
+  svg.innerHTML = `<rect width="${W}" height="${H}" rx="10" fill="var(--pioggia)" opacity=".13"/><path d="M${linea} L${W},0 L0,0Z" fill="var(--card)"/><path d="M${linea} L${W},0 L0,0Z" fill="var(--neve)" opacity=".17"/>
+    ${F.map((f, i) => i && new Date(f.t).getHours() === 0 ? `<path d="M${i * LARGO} 0V${H}" stroke="var(--line)" stroke-width="1.5"/>` : "").join("")}
+    <path d="M0 ${Y(q)}H${W}" stroke="var(--ink)" stroke-width="1.6" stroke-dasharray="5 4"/><path d="M${linea}" fill="none" stroke="var(--accent)" stroke-width="2.6" stroke-linejoin="round"/>
+    <g font-size="13" font-weight="600" fill="var(--ink)" text-anchor="middle" paint-order="stroke" stroke="var(--card)" stroke-width="4" stroke-linejoin="round">${F.map((f, i) => i % 3 === 1 && f.quota_neve_m != null ? `<text x="${(i + .5) * LARGO}" y="${Y(f.quota_neve_m) + (Y(f.quota_neve_m) < 26 ? 20 : -9)}">${tondo(f.quota_neve_m, 50)}</text>` : "").join("")}</g>
+    ${s && s.quota_neve_m != null ? `<circle cx="${(k + .5) * LARGO}" cy="${Y(s.quota_neve_m)}" r="6" fill="var(--accent)" stroke="var(--card)" stroke-width="2.5"/>` : ""}`;
 }
-$("oreGriglia").addEventListener("click", (e) => { const b = e.target.closest(".ora"); if (b) scegliOra(+b.dataset.i); });
-$("oreGriglia").addEventListener("keydown", (e) => { const d = {ArrowRight: 1, ArrowLeft: -1}[e.key]; if (!d) return; e.preventDefault(); const N = $("oreGriglia").children.length; scegliOra((oraScelta + d + N) % N); $("oreGriglia").children[oraScelta].focus(); });
-$("quota").addEventListener("click", (e) => { const r = $("quota").getBoundingClientRect(); scegliOra(Math.min(future(luogo).length - 1, Math.floor((e.clientX - r.left) / r.width * future(luogo).length))); });
-function scegliOra(i) { oraScelta = i; [...$("oreGriglia").children].forEach((b, k) => b.setAttribute("aria-pressed", k === i)); const F = future(luogo); dettaglio(F, POSTI[luogo].quota); disegnaQuota(F, POSTI[luogo].quota); }
+function scegliOra(t) { oraScelta = t; [...$("oreGriglia").children].forEach((b) => b.setAttribute("aria-pressed", +b.dataset.t === t)); giornoScelto = dataIso(new Date(t)); segnaGiorno(); inVista($("strip"), $("oreGriglia").querySelector('[aria-pressed="true"]')); dettaglio(); disegnaQuota(); }
+$("oreGriglia").addEventListener("click", (e) => { const b = e.target.closest(".ora"); if (b) scegliOra(+b.dataset.t); });
+$("quota").addEventListener("click", (e) => { const F = serie(luogo), r = $("quota").getBoundingClientRect(), f = F[Math.min(F.length - 1, Math.floor((e.clientX - r.left) / r.width * F.length))]; if (f) scegliOra(f.t); });
+// il giorno scelto: evidenziato in alto e riassunto in fondo; gli ultimi non hanno le ore
+function segnaGiorno() {
+  [...$("listaGiorni").children].forEach((b) => b.setAttribute("aria-pressed", b.dataset.g === giornoScelto)); inVista($("listaGiorni"), $("listaGiorni").querySelector('[aria-pressed="true"]'));
+  $("oreBox").hidden = !serie(luogo).some((f) => dataIso(new Date(f.t)) === giornoScelto); riassunto();
+}
+$("listaGiorni").addEventListener("click", (e) => { const b = e.target.closest(".gio"); if (!b) return; giornoScelto = b.dataset.g; segnaGiorno();
+  const i = serie(luogo).findIndex((f) => dataIso(new Date(f.t)) === giornoScelto); if (i < 0) return;
+  oraScelta = serie(luogo)[i].t; [...$("oreGriglia").children].forEach((x) => x.setAttribute("aria-pressed", +x.dataset.t === oraScelta)); dettaglio(); disegnaQuota(); $("strip").scrollTo({left: i * LARGO, behavior: calmo() ? "auto" : "smooth"}); });
+// scorrendo le ore col dito il giorno in alto segue
+let attesaGiorno = 0; $("strip").addEventListener("scroll", () => { clearTimeout(attesaGiorno); attesaGiorno = setTimeout(() => {
+  const s = $("strip"), F = D ? serie(luogo) : [], m = s.scrollWidth - s.clientWidth; if (!F.length || m <= 0 || $("oreBox").hidden) return;
+  const f = F[Math.min(F.length - 1, Math.floor((s.scrollLeft + s.scrollLeft / m * s.clientWidth) / LARGO + .05))], g = dataIso(new Date(f.t));   // il punto guardato va dal bordo sinistro (inizio) al destro (fine)
+  if (g !== giornoScelto && !F.some((x) => x.t === oraScelta && dataIso(new Date(x.t)) === giornoScelto && visibile(x.t))) { giornoScelto = g; segnaGiorno(); }
+}, 120); }, {passive: true});
+const visibile = (t) => { const b = $("oreGriglia").querySelector(`[data-t="${t}"]`), s = $("strip"); return b && b.offsetLeft >= s.scrollLeft - 10 && b.offsetLeft + b.offsetWidth <= s.scrollLeft + s.clientWidth + 10; };
 
 // ---------- giorni
 function tipoGiorno(g) {
@@ -247,32 +280,23 @@ function tipoGiorno(g) {
   let t = Object.keys(per).sort((a, b) => per[b] - per[a])[0] || (r ? tipoDi(r.tipo) : "-"); if (t === "-") { const qn = (g.zero_termico_mediana_m ?? 1500) - 250; t = q >= qn + 150 ? "neve" : q >= qn - 50 ? "neve bagnata" : q >= qn - 250 ? "mista" : "pioggia"; }
   return [tempo(g.id, t, acquaGiorno(g), 0).ic, maiusc(LAB[t]), t];
 }
-// tutte le ore di un giorno: per le prossime 12 vale la previsione corretta con le misure, poi quella dei soli modelli
-function oreGiorno(id, data) {
-  const M = new Map(), quando = (h) => ({...h, tipo: tipoDi(h.tipo), t: new Date(h.ts) - 36e5});
-  (D.ore_giorni || []).filter((h) => h.id === id && new Date(h.ts) > Date.now() + 6e4).map(quando).forEach((f) => M.set(f.t, f)); future(id).forEach((f) => M.set(f.t, f));
-  return [...M.values()].filter((f) => dataIso(new Date(f.t)) === data).sort((a, b) => a.t - b.t);
-}
+const oreGiorno = (id, data) => serie(id).filter((f) => dataIso(new Date(f.t)) === data);
 // il riassunto del giorno non deve contraddire le sue ore: se dicono più acqua dello scenario centrale, valgono loro
 const acquaGiorno = (g) => { const O = oreGiorno(g.id, g.data); return Math.max(g.prec_mediana_mm || 0, O.length > 12 ? O.reduce((a, f) => a + (f.prec_mm || 0), 0) : 0); };
-function strisciaGiorno(g) {
-  const F = oreGiorno(g.id, g.data); if (F.length < 2) return "";
-  const mx = Math.max(2, ...F.map((f) => f.prec_mm || 0)), q = POSTI[g.id].quota;
-  return `<div class="strip" tabindex="0" role="region" aria-label="${esc(g.giorno)}, ora per ora"><ol class="ore fisse${F.some((f) => f.prec_mm >= .1) ? "" : " secche"}" style="--n:${F.length}">` + F.map((f) => { const w = tempo(g.id, f.tipo, f.prec_mm, f.t + 18e5), h = String(new Date(f.t).getHours()).padStart(2, "0"), z = f.quota_neve_m;
-    return `<li class="ora"><span class="h">${h}</span>${wi(w.ic, w.txt)}<span class="t">${n(f.T, 0)}°</span><span class="b" style="--c:${COL[f.tipo]}">${f.prec_mm >= .1 ? `<span>${n(f.prec_mm, 1)}</span><i style="height:${Math.max(3, f.prec_mm / mx * 34)}px"></i>` : ""}</span><span class="qn${z != null && z <= q ? " sotto" : ""}">${z == null ? "—" : tondo(z, 50)}</span></li>`; }).join("") + '</ol></div><p class="small muted">' + (F.some((f) => f.prec_mm >= .1) ? "Colonne: millimetri d'acqua in un'ora. " : "") + 'Ultima riga: quota neve in metri, in blu quando è più bassa ' + (g.id === "pdl" ? "del paese" : "del passo") + ".</p>";
+// minima e massima dalle stesse ore mostrate, quando ci sono tutte (oggi: quelle che restano); altrimenti quelle dell'analisi
+const minMax = (g) => { const T = oreGiorno(g.id, g.data).map((f) => f.T).filter((x) => x != null); return T.length >= 23 || (T.length && g.data === dataIso(new Date())) ? [Math.min(...T), Math.max(...T)] : [g.tmin_mediana, g.tmax_mediana]; };
+const testoNeve = (g) => { const a = Math.round(g.neve_p10_cm), b = Math.round(g.neve_p90_cm); return b < 1 ? "0 cm" : a === b ? b + " cm" : a + "–" + b + " cm"; };
+// il commento scritto per quel giorno: nel titolo deve esserci "sabato 2", non un 2 qualsiasi
+const commentoDel = (d) => D.commento.find((x) => /sabato|domenica|giorno/.test(x.sezione) && new RegExp(GG[d.getDay()] + "[a-zì]*\\s+" + d.getDate() + "(?!\\d)", "i").test(x.titolo));
+function riassunto() {
+  const g = D.giorni.find((x) => x.id === luogo && x.data === giornoScelto); if (!g) { $("giornoDett").innerHTML = ""; return; }
+  const d = new Date(g.data + "T12:00"), oggi = g.data === dataIso(new Date()), [, txt] = tipoGiorno(g), mm = acquaGiorno(g), [lo, hi] = minMax(g);
+  const fini = D.alta_risoluzione.filter((r) => r.id === luogo && r.data === g.data && /^ICON-(CH1|CH2|2I|D2)$|^AROME/.test(r.modello)).map((r) => r.neve_cm).filter((v) => v != null);
+  const c = commentoDel(d);
+  $("giornoDett").innerHTML = `<h3>${oggi ? "Oggi, da adesso a mezzanotte" : maiusc(GGG[d.getDay()]) + " " + d.getDate()}: ${esc(txt.toLowerCase())}</h3>${c ? `<p>${esc(c.testo)}</p>${D.fresche ? `<p class="small muted">Testo scritto con le previsioni delle ${oraCloud()}: fanno fede le ore qui sopra.</p>` : ""}` : ""}${$("oreBox").hidden ? '<p class="small muted">Così lontano le singole ore non sono affidabili: c\'è solo il riassunto.</p>' : ""}
+    <dl class="mis"><div><dt>neve fresca, 8 scenari su 10</dt><dd>${testoNeve(g)}</dd></div><div><dt>neve, modelli a 1–2 km</dt><dd>${fini.length ? (Math.round(Math.min(...fini)) === Math.round(Math.max(...fini)) ? n(Math.max(...fini)) : n(Math.min(...fini)) + "–" + n(Math.max(...fini))) + " cm" : "—"}</dd></div><div><dt>almeno 5 cm di neve</dt><dd>${n(g.prob_neve_5cm_pct)}%</dd></div><div><dt>acqua (caso bagnato ${n(g.prec_p90_mm)})</dt><dd>${n(mm)} mm</dd></div><div><dt>minima e massima</dt><dd>${n(lo)}° / ${n(hi)}°</dd></div><div><dt>zero termico</dt><dd>${g.zero_termico_mediana_m ? n(g.zero_termico_mediana_m) + " m" : "—"}</dd></div></dl>`;
 }
-function giorni() {
-  const oggi = dataIso(new Date()), G = D.giorni.filter((g) => g.id === luogo && g.data >= oggi), aperti = new Set([...document.querySelectorAll(".giorno[open]")].map((x) => x.dataset.g)), scorse = Object.fromEntries([...document.querySelectorAll(".giorno[open]")].map((x) => [x.dataset.g, x.querySelector(".strip")?.scrollLeft || 0]));
-  const lo = Math.min(...G.map((g) => g.tmin_mediana)), hi = Math.max(...G.map((g) => g.tmax_mediana));
-  $("listaGiorni").innerHTML = G.map((g) => {
-    const [ic, txt] = tipoGiorno(g), a = Math.round(g.neve_p10_cm), b = Math.round(g.neve_p90_cm), mm = acquaGiorno(g);
-    const fini = D.alta_risoluzione.filter((r) => r.id === luogo && r.data === g.data && /^ICON-(CH1|CH2|2I|D2)$|^AROME/.test(r.modello)).map((r) => r.neve_cm).filter((v) => v != null);
-    const num = g.data.slice(8).replace(/^0/, ""), c = D.commento.find((x) => /sabato|domenica|giorno/.test(x.sezione) && new RegExp("\\b" + num + "\\b").test(x.titolo));
-    return `<details class="giorno" data-g="${g.data}"${aperti.has(g.data) ? " open" : ""}><summary><span class="g">${g.data === oggi ? "oggi" : esc(g.giorno)}</span>${wi(ic)}<span class="cosa">${esc(txt)}<small>${mm >= 1 ? "acqua " + n(mm) + " mm" : ""}</small></span><span class="cm${b < 1 ? " zero" : ""}">${b < 1 ? "0 cm" : a === b ? b + " cm" : a + "–" + b + " cm"}</span>
-      <span class="tt" style="--a:${(g.tmin_mediana - lo) / (hi - lo || 1) * 100}%;--b:${(hi - g.tmax_mediana) / (hi - lo || 1) * 100}%"><span>${n(g.tmin_mediana)}°</span><i></i><span>${n(g.tmax_mediana)}°</span></span>${GIU}</summary>
-      <div class="piu">${strisciaGiorno(g)}${c ? `<p>${esc(c.testo)}</p>${D.fresche ? `<p class="small muted">Testo scritto con le previsioni delle ${oraCloud()}: fanno fede le ore qui sopra.</p>` : ""}` : ""}<dl class="mis"><div><dt>acqua, caso bagnato</dt><dd>${n(g.prec_p90_mm)} mm</dd></div><div><dt>almeno 5 cm di neve</dt><dd>${n(g.prob_neve_5cm_pct)}%</dd></div><div><dt>zero termico</dt><dd>${g.zero_termico_mediana_m ? n(g.zero_termico_mediana_m) + " m" : "—"}</dd></div><div><dt>neve, modelli a 1–2 km</dt><dd>${fini.length ? (Math.round(Math.min(...fini)) === Math.round(Math.max(...fini)) ? n(Math.max(...fini)) : n(Math.min(...fini)) + "–" + n(Math.max(...fini))) + " cm" : "—"}</dd></div></dl></div></details>`;
-  }).join("");
-  Object.entries(scorse).forEach(([g, x]) => { const s = x && document.querySelector(`.giorno[data-g="${g}"] .strip`); if (s) s.scrollLeft = x; });
+function arrivo() {
   const ult = D.cumulata.length ? new Date(D.cumulata[D.cumulata.length - 1].ts) : null;
   $("cumTitolo").textContent = "Neve fresca in arrivo" + (ult ? " fino a " + ult.toLocaleDateString("it-IT", {weekday: "long", day: "numeric"}) : "");
   $("totali").innerHTML = D.sintesi_7gg.map((t) => `<div class="tot"><span>${esc(POSTI[t.id].corto)}<br><span class="small muted">scenario centrale ${n(t.neve_7gg_mediana_cm)} cm</span></span><b>${n(t.neve_7gg_p10_cm)}–${n(t.neve_7gg_p90_cm)} cm</b></div>`).join("");
@@ -300,8 +324,8 @@ $("cum").addEventListener("pointerleave", () => D && cumulata());
 const oraCloud = () => { const d = new Date(D.fresche.cloud); return ora(d) + (dataIso(d) === dataIso(new Date()) ? "" : " di " + d.toLocaleDateString("it-IT", {weekday: "long"})); };
 function commento() {
   $("commNota").hidden = !D.fresche; if (D.fresche) $("commNota").textContent = `Il commento è stato scritto con le previsioni delle ${oraCloud()}. Le ore e i giorni ora per ora sono più recenti: se non combaciano, fanno fede quelli.`;
-  const oggi = new Date(), giorniMostrati = D.giorni.filter((g) => g.id === "pdl" && g.data >= dataIso(oggi)).map((g) => +g.data.slice(8));
-  const via = (c) => ["sintesi", "nowcast_pdl", "nowcast_tonale"].includes(c.sezione) || (/sabato|domenica/.test(c.sezione) && giorniMostrati.some((x) => new RegExp("\\b" + x + "\\b").test(c.titolo)));
+  const oggi = new Date(), mostrati = new Set(D.giorni.filter((g) => g.id === "pdl" && g.data >= dataIso(oggi)).map((g) => commentoDel(new Date(g.data + "T12:00"))));
+  const via = (c) => ["sintesi", "nowcast_pdl", "nowcast_tonale"].includes(c.sezione) || mostrati.has(c);
   $("comm").innerHTML = D.commento.filter((c) => !via(c)).sort((a, b) => a.ordine - b.ordine).map((c) => `<article><h3>${esc(c.titolo)}</h3><p>${esc(c.testo)}</p></article>`).join("");
 }
 
@@ -337,16 +361,16 @@ document.querySelectorAll("details[data-disegna]").forEach((d) => d.addEventList
 
 // ---------- scelta del posto, una sola per tutta la pagina
 document.querySelectorAll("[data-luogo]").forEach((s) => { s.innerHTML = Object.entries(POSTI).map(([id, p]) => `<button data-s="${id}" aria-pressed="${id === luogo}">${p.corto}</button>`).join(""); s.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) scegli(b.dataset.s); }); });
-function scegli(id) { luogo = id; ricorda("luogo", id); document.querySelectorAll("[data-luogo] button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.s === id)); if (D) { ore(); giorni(); esperti(); } if (window.Verifica) window.Verifica.disegna(); }
+function scegli(id) { luogo = id; ricorda("luogo", id); document.querySelectorAll("[data-luogo] button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.s === id)); if (D) { previsioni(); esperti(); } if (window.Verifica) window.Verifica.disegna(); }
 
-function tutto() { if (!D) return; testata(); luoghi(); ore(); giorni(); commento(); esperti(); pinLocalita(); }
+function tutto() { if (!D) return; testata(); luoghi(); previsioni(); commento(); esperti(); pinLocalita(); }
 
 // ---------- dati orari dell'analisi
 async function caricaBundle() {
   try {
     const giu = async (u) => { try { const r = await fetch(u + "?t=" + Math.floor(Date.now() / 6e4), {cache: "no-store"}); return r.ok ? await r.json() : null; } catch (e) { return null; } };
     const trovati = (await Promise.all(DATI_URL.map(giu))).filter((x) => x?.stato?.[0]); if (!trovati.length) throw new Error("nessun dato");
-    const d = trovati.sort((a, b) => Date.parse(b.stato[0].aggiornato) - Date.parse(a.stato[0].aggiornato))[0], nuovo = !D || d.stato[0].aggiornato !== D.stato[0].aggiornato; if (nuovo) { D = d; oraScelta = 0; tutto(); } if (window.Fresche) await Fresche.controlla(); return nuovo;
+    const d = trovati.sort((a, b) => Date.parse(b.stato[0].aggiornato) - Date.parse(a.stato[0].aggiornato))[0], nuovo = !D || d.stato[0].aggiornato !== D.stato[0].aggiornato; if (nuovo) { D = d; tutto(); } if (window.Fresche) await Fresche.controlla(); return nuovo;
   } catch (e) { if (!D) { $("agg").innerHTML = '<span class="dot old"></span><span>Analisi non raggiungibile</span>'; $("verdetto").textContent = "Dati non raggiungibili"; $("poi").textContent = "Controlla la connessione: riprovo da solo tra poco."; } return null; }
 }
 
@@ -458,15 +482,15 @@ $("aggiorna").addEventListener("click", async () => {
 const voci = [...document.querySelectorAll("nav a")];
 const io = new IntersectionObserver((E) => E.forEach((e) => { if (!e.isIntersecting) return; voci.forEach((a) => { const si = a.getAttribute("href") === "#" + e.target.id; a.classList.toggle("on", si); if (si) { a.setAttribute("aria-current", "true"); const w = a.parentNode; w.scrollTo({left: a.offsetLeft - w.clientWidth / 2 + a.offsetWidth / 2}); } else a.removeAttribute("aria-current"); }); }), {rootMargin: "-40% 0px -55% 0px"});
 document.querySelectorAll("main section").forEach((s) => io.observe(s));
-let largo = innerWidth, rid = 0; addEventListener("resize", () => { if (innerWidth === largo) return; largo = innerWidth; cancelAnimationFrame(rid); rid = requestAnimationFrame(() => { if (D) { disegnaQuota(future(luogo), POSTI[luogo].quota); cumulata(); esperti(); } if (window.Verifica) window.Verifica.disegna(); }); });
+let largo = innerWidth, rid = 0; addEventListener("resize", () => { if (innerWidth === largo) return; largo = innerWidth; cancelAnimationFrame(rid); rid = requestAnimationFrame(() => { if (D) { disegnaQuota(); cumulata(); esperti(); } if (window.Verifica) window.Verifica.disegna(); }); });
 let richiesta = null; addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); richiesta = e; $("installa").hidden = false; });
 $("installa").addEventListener("click", async () => { if (!richiesta) return; richiesta.prompt(); await richiesta.userChoice; richiesta = null; $("installa").hidden = true; });
 if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("sw.js").catch(() => {});
 
 caricaBundle(); caricaCielo(); caricaNeve();
 const primeStazioni = caricaStazioni();   // fresche.js le aspetta per correggere la temperatura
-setInterval(() => { chip(); if (D && future("pdl").length !== TACCHE.length) { testata(); ore(); } }, 3e4);
+setInterval(() => { chip(); if (D && (oreValle("pdl")[0] || {}).t !== TACCHE[0]) { testata(); previsioni(); } }, 3e4);
 setInterval(() => { caricaBundle(); caricaRadar(); }, 3e5);
-setInterval(() => { caricaStazioni(); webcam(); if (D && !giro) ore(); }, 6e5);
+setInterval(() => { caricaStazioni(); webcam(); if (D && !giro) previsioni(); }, 6e5);
 setInterval(() => { caricaNeve(); caricaCielo(); }, 36e5);
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { caricaBundle(); caricaRadar(); chip(); } });
