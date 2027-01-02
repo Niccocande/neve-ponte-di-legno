@@ -66,7 +66,7 @@ window.Notte = (() => {
     const ieri = new Date(); ieri.setDate(ieri.getDate() - 1); const mano = R.id === "tonale" && window.Verifica && (Verifica.neve() || {})[dataIso(ieri)];
     if (mano && mano.vero > 0) note.push(`Il rilievo a mano di stamattina alle 8 dà ${n(mano.vero)} cm di neve fresca in 24 ore: è misurata prima che si schiacci, quindi è più alta.`);
     else if (R.id === "pdl") note.push(neve ? "Vale per prati e tetti, sulle strade meno. In paese non c'è un sensore della neve: è una stima dal radar" + (tar.includes(1) ? ", corretta con il sensore di Case Pirli (1640 m, a 3 km)" : tar.includes(2) ? ", corretta con il sensore del Tonale; quello di Case Pirli, più vicino, arriva dopo circa 6 ore" : "") + "." : "Stima dal radar.");
-    else note.push("Stima dal radar: il sensore della neve adesso non risponde.");
+    else if (!R.misurata) note.push("Stima dal radar: il sensore della neve adesso non risponde.");
     if (neve && piove >= .5) note.push(`Caduti anche ${n(piove, 1)} mm di pioggia o acqua-neve.`);
     const manca = R.L.length - R.L.filter((e) => e.mm != null).length; if (manca > 1 && !R.misurata) note.push(`Mancano i dati di ${manca} ore su ${R.L.length}.`);
     const barre = R.L.map((e) => `<li style="--h:${e.mm ? Math.max(6, e.mm / mx * 100) : 0}%;--c:${COL[e.tipo || "-"]}" title="${due(new Date(e.t - H).getHours())}–${due(new Date(e.t).getHours())}: ${e.mm == null ? "nessun dato" : e.tipo === "-" ? "asciutto" : LAB[e.tipo] + ", " + n(e.mm, 1) + " mm"}"><i></i><span>${due(new Date(e.t - H).getHours())}</span></li>`).join("");
