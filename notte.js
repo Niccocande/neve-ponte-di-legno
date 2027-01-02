@@ -1,5 +1,5 @@
 // "Neve caduta": quanta neve o pioggia è caduta nel periodo scelto, fino a 24 ore (ultime 6 o 24 ore, oppure la notte dalle 22 alle 8).
-// Tonale: centimetri misurati dal sensore (in diretta, ogni 15 minuti). Paese: stima da radar e tipo, dal diario di verifica.py.
+// Tonale: centimetri misurati dal sensore (in diretta, ogni 15 minuti). Paese: stima dal diario di verifica.py (radar tarato sui sensori della neve di Case Pirli e del Tonale).
 window.Notte = (() => {
   const LETTO = 22, SVEGLIA = 8, H = 36e5, PERIODI = ["6", "24", "notte"];
   const due = (h) => String(h).padStart(2, "0"), chiave = (t) => new Date(t).toISOString().slice(0, 13), tonda = (t = Date.now()) => Math.floor(t / H) * H;
@@ -61,11 +61,11 @@ window.Notte = (() => {
     const mezzo = (R.min + R.max) / 2, neve = R.max >= .5, piove = (R.per.pioggia || 0) + (R.per.mista || 0);
     const grande = neve ? (R.misurata ? "+" : "") + testoCm(R) : R.mm >= .3 ? `${n(R.mm, R.mm < 10 ? 1 : 0)} mm` : "Niente";
     const frase = neve ? `di neve${R.misurata ? " fresca" : ", stimati"}: ${PARAGONE(mezzo)}` : R.mm >= .3 ? (R.tipo === "pioggia" || R.tipo === "mista" ? `di ${LAB[R.tipo]}${PIOGGIA(R.mm)}` : `d'acqua caduta come ${LAB[R.tipo]}: troppo poca per fare spessore`) : "di nuovo: è rimasto asciutto";
-    const note = [];
+    const note = [], tar = R.L.filter((e) => e.cm).map((e) => e.tar);
     if (R.misurata) note.push(R.dopo >= R.prima ? `Misurata dal sensore: al suolo da ${n(R.prima)} a ${n(R.dopo)} cm.` : R.max >= 1 ? `Misurata dal sensore. Al suolo si è passati da ${n(R.prima)} a ${n(R.dopo)} cm, perché intanto il manto si è assestato.` : `Al suolo da ${n(R.prima)} a ${n(R.dopo)} cm: il manto si è assestato.`);
     const ieri = new Date(); ieri.setDate(ieri.getDate() - 1); const mano = R.id === "tonale" && window.Verifica && (Verifica.neve() || {})[dataIso(ieri)];
     if (mano && mano.vero > 0) note.push(`Il rilievo a mano di stamattina alle 8 dà ${n(mano.vero)} cm di neve fresca in 24 ore: è misurata prima che si schiacci, quindi è più alta.`);
-    else if (R.id === "pdl") note.push(neve ? "Vale per prati e tetti, sulle strade meno. In paese non c'è un sensore della neve: è una stima da radar e temperatura." : "Stima dal radar.");
+    else if (R.id === "pdl") note.push(neve ? "Vale per prati e tetti, sulle strade meno. In paese non c'è un sensore della neve: è una stima dal radar" + (tar.includes(1) ? ", corretta con il sensore di Case Pirli (1640 m, a 3 km)" : tar.includes(2) ? ", corretta con il sensore del Tonale; quello di Case Pirli, più vicino, arriva dopo circa 6 ore" : "") + "." : "Stima dal radar.");
     else note.push("Stima dal radar: il sensore della neve adesso non risponde.");
     if (neve && piove >= .5) note.push(`Caduti anche ${n(piove, 1)} mm di pioggia o acqua-neve.`);
     const manca = R.L.length - R.L.filter((e) => e.mm != null).length; if (manca > 1 && !R.misurata) note.push(`Mancano i dati di ${manca} ore su ${R.L.length}.`);
