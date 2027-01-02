@@ -2,7 +2,7 @@
 // quando le previsioni dell'analisi sono vecchie, il sito le scarica da qui e rifà gli stessi calcoli di nowcast.py e report_data.py.
 // Se cambi qualcosa in CALCOLO cambialo anche là (e viceversa), poi lancia: python strumenti/prova_fresche.py
 const CALCOLO = (() => {
-  const S = {bulbo_umido_neve: .3, bulbo_umido_neve_bagnata: .9, bulbo_umido_mista: 1.6, strato_fusione_neve_m: 200, strato_fusione_neve_bagnata_m: 350, strato_fusione_mista_m: 450,
+  const S = {bulbo_umido_neve: .7, bulbo_umido_neve_bagnata: .9, bulbo_umido_mista: 1.6, strato_fusione_neve_m: 200, strato_fusione_neve_bagnata_m: 350, strato_fusione_mista_m: 450,
     intensita_forte_mm_h: 2, bonus_intensita_forte_tw: .3, bonus_intensita_forte_m: 100, quota_neve_sotto_zero_termico_m: 250, peso_zero_misurato: .5, ore_annullamento_correzione: 6, cm_per_mm: [[100, 1.3], [200, .6], [350, .3], [450, .1]]};
   const I2 = "italia_meteo_arpae_icon_2i", AR = "meteofrance_arome_france", ARHD = "meteofrance_arome_france_hd", CH2 = "meteoswiss_icon_ch2", EC = "ecmwf_ifs025";
   const ORE = ["meteoswiss_icon_ch1", CH2, "icon_d2", I2, ARHD, EC], T_PRIMA = {pdl: [I2, AR], tonale: [I2, CH2]}, T_DOPO = [I2, CH2, "icon_eu"], ORE_PREVISIONE = 12;

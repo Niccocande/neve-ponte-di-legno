@@ -25,7 +25,7 @@ window.Notte = (() => {
   function conto(id, F) {
     const G = (window.Verifica && Verifica.diario() || {})[id] || {}, L = ore(F).map((t) => ({t, ...(G[chiave(t)] || {})}));
     const R = {id, L, buone: L.filter((e) => e.mm != null).length, mm: 0, per: {}, min: 0, max: 0};
-    L.forEach((e) => { if (e.mm == null) return; e.tipo = e.mm < .1 ? "-" : tipoDi(e.tipo); R.mm += e.mm; if (e.tipo !== "-") R.per[e.tipo] = (R.per[e.tipo] || 0) + e.mm; if (e.cm) { R.min += e.cm[0]; R.max += e.cm[1]; } });
+    L.forEach((e) => { if (e.mm == null) return; e.tipo = e.mm < .1 ? "-" : tipoDi(e.tipo); if (e.acqua != null) e.mm = e.acqua; R.mm += e.mm; if (e.tipo !== "-") R.per[e.tipo] = (R.per[e.tipo] || 0) + e.mm; if (e.cm) { R.min += e.cm[0]; R.max += e.cm[1]; } });
     if (id === "tonale") { // il sensore in diretta arriva più vicino a "adesso" del diario orario
       const S = (LIVE.T0360 && LIVE.T0360.manto) || [], vicino = (t) => S.reduce((m, x) => Math.abs(x[0] - t) < Math.abs((m ? m[0] : 0) - t) ? x : m, null);
       const a = (t) => { const x = vicino(t); if (x && Math.abs(x[0] - t) <= 45 * 6e4) return x[1]; const d = G[chiave(t)] || G[chiave(t - H)]; return d && d.hs != null ? d.hs : null; };

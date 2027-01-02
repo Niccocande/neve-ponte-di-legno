@@ -80,7 +80,7 @@ function retta() {
 const bulbo = (T, U) => T * Math.atan(.151977 * Math.sqrt(U + 8.313659)) + Math.atan(T + U) - Math.atan(U - 1.676331) + .00391838 * U ** 1.5 * Math.atan(.023101 * U) - 4.686035;
 function adessoDi(id) {
   const a = D.adesso.find((x) => x.id === id); if (!a) return null;
-  const s = {id, ...POSTI[id], tipo: tipoDi(a.tipo), I: a.intensita_mm_h || 0, T: a.T, Tw: a.Tw, UR: a.UR, oggi: a.prec_oggi_mm, quando: a.ora_obs, live: false, stimata: false, pausa: false, neve1h: a.neve_1h_cm};
+  const s = {id, ...POSTI[id], tipo: tipoDi(a.tipo), I: a.intensita_mm_h || 0, T: a.T, Tw: a.Tw, UR: a.UR, oggi: a.prec_oggi_mm, quando: a.ora_obs, live: false, stimata: false, pausa: false, neve1h: a.neve_1h_cm, cmh: a.neve_cm_h};
   const [h, m] = String(a.ora_obs || "").split(":").map(Number), oss = analisi(); oss.setHours(h || 0, m || 0, 0, 0); if (oss - analisi() > 36e5) oss.setDate(oss.getDate() - 1);
   s.istante = +oss;
   const v = LIVE.T0360; if (id === "tonale" && v && v.neve1h != null) s.neve1h = v.neve1h;
@@ -210,7 +210,7 @@ function luoghi() {
     const t = (D.commento.find((c) => c.sezione === (id === "pdl" ? "nowcast_pdl" : "nowcast_tonale")) || {}).testo || "";
     return `<article class="luogocard" id="c-${id}"><a class="cam" data-cam="${id}" href="${DIRETTA[id]}" target="_blank" rel="noopener" aria-label="Apri la webcam in diretta di ${esc(s.nome)} sul sito Panomax"><img src="${camUrl(id)}" alt="Webcam di ${esc(s.nome)}" onerror="this.closest('.cam').hidden=true"><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>Apri la diretta</span></a>
       <div class="corpo"><h3>${esc(s.nome)}, ${n(s.quota)} m</h3><div class="riga">${wi(s.ic)}<p>${esc(s.testo)}</p><span class="T">${n(s.T, s.stimata ? 0 : 1)}°</span></div>
-      <dl class="mis"><div><dt>${s.p1h != null ? "acqua nell'ultima ora" : id === "tonale" ? "intensità, radar e stazione" : "intensità dal radar"}</dt><dd>${s.p1h != null ? n(s.p1h, 1) + " mm" : n(s.I, 1) + " mm/h"}</dd></div>${s.neve1h != null && s.neve1h >= 0 ? `<div><dt>neve nell'ultima ora, al sensore</dt><dd>${s.neve1h > 0 ? "+" : ""}${n(s.neve1h)} cm</dd></div>` : `<div><dt>acqua oggi</dt><dd>${n(s.oggi, 1)} mm</dd></div>`}<div><dt>bulbo umido, sotto 0° nevica</dt><dd>${s.Tw == null ? "—" : n(s.Tw, 1) + "°"}</dd></div></dl>
+      <dl class="mis"><div><dt>${s.p1h != null ? "acqua nell'ultima ora" : id === "tonale" ? "intensità, radar e stazione" : "intensità, dal radar corretto"}</dt><dd>${s.p1h != null ? n(s.p1h, 1) + " mm" : n(s.I, 1) + " mm/h"}</dd></div>${s.neve1h != null && s.neve1h >= 0 ? `<div><dt>neve nell'ultima ora, al sensore</dt><dd>${s.neve1h > 0 ? "+" : ""}${n(s.neve1h)} cm</dd></div>` : s.cmh > 0 && !s.pausa ? `<div><dt>neve che si accumula, stima</dt><dd>${n(s.cmh, 1)} cm/h</dd></div>` : `<div><dt>acqua oggi</dt><dd>${n(s.oggi, 1)} mm</dd></div>`}<div><dt>bulbo umido, sotto 0° nevica</dt><dd>${s.Tw == null ? "—" : n(s.Tw, 1) + "°"}</dd></div></dl>
       <p class="small muted">${fonte}</p><p>${esc(t)}</p></div></article>`;
   }).join("");
   if (box.dataset.h !== html) { box.innerHTML = html; box.dataset.h = html; }
